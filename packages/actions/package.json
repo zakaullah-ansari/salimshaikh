@@ -1,0 +1,35 @@
+{
+  "name": "@workspace/actions",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./server": "./src/_server/index.ts",
+    "./auth/*": "./src/auth/*.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "lint": "eslint",
+    "format": "prettier --write \"**/*.{ts,tsx}\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
+    "@workspace/db": "workspace:*",
+    "@workspace/schemas": "workspace:*",
+    "@workspace/services": "workspace:*",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@workspace/eslint-config": "workspace:*",
+    "@workspace/typescript-config": "workspace:*",
+    "eslint": "^10",
+    "globals": "^17.14.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "typescript": "^5"
+  }
+}

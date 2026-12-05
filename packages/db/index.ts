@@ -1,0 +1,51 @@
+export {
+  createPrismaClient,
+  disconnectPrisma,
+  getPrisma,
+  prisma,
+} from "./src/client"
+export type { PrismaClient } from "./src/client"
+export {
+  toAchievement,
+  toAdminPublic,
+  toArticle,
+  toAuditLogEntry,
+  toBlog,
+  toCertification,
+  toEducation,
+  toExperience,
+  toFaq,
+  toMedia,
+  toProfile,
+  toPublication,
+  toSessionRecord,
+  toSettings,
+  toSpecialization,
+  toTeaching,
+} from "./src/mappers"
+export {
+  Prisma,
+  Status,
+  PublicationType,
+  TeachingLevel,
+  AdminRole,
+  AuditAction,
+} from "./src/generated/prisma/client"
+export type {
+  Profile as ProfileRow,
+  Settings as SettingsRow,
+  Media as MediaRow,
+  Admin as AdminRow,
+  Session as SessionRow,
+  AuditLog as AuditLogRow,
+  Publication as PublicationRow,
+  Specialization as SpecializationRow,
+  Article as ArticleRow,
+  Achievement as AchievementRow,
+  Blog as BlogRow,
+  Certification as CertificationRow,
+  Teaching as TeachingRow,
+  Education as EducationRow,
+  Experience as ExperienceRow,
+  Faq as FaqRow,
+} from "./src/generated/prisma/client"

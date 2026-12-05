@@ -1,0 +1,111 @@
+export { ServiceError, assertAdmin } from "./src/errors"
+export type { ServiceErrorCode } from "./src/errors"
+export { systemClock } from "./src/ports"
+export type { Clock, RateLimitPort, RateLimitResult } from "./src/ports"
+export {
+  ARGON2ID_PARAMS,
+  DUMMY_PASSWORD_HASH,
+  hashPassword,
+  needsPasswordRehash,
+  normalizeEmail,
+  verifyPassword,
+} from "./src/auth/password"
+export {
+  ABSOLUTE_TTL_MS,
+  IDLE_TTL_MS,
+  IDLE_TOUCH_THRESHOLD_MS,
+  ROTATE_AFTER_MS,
+  SESSION_COOKIE_NAME,
+  generateSessionToken,
+  hashSessionToken,
+  initialSessionWindow,
+  isSessionExpired,
+  isValidSessionTokenFormat,
+  nextIdleExpiry,
+  sha256Hex,
+  shouldRotateSession,
+  shouldTouchIdleExpiry,
+} from "./src/auth/session-policy"
+export {
+  issueSession,
+  revokeAllSessions,
+  revokeSession,
+  validateSession,
+} from "./src/auth/session-service"
+export type {
+  IssuedSession,
+  SessionMetadata,
+  ValidatedSession,
+} from "./src/auth/session-service"
+export {
+  INVALID_CREDENTIALS_MESSAGE,
+  RATE_LIMITED_MESSAGE,
+  loginRateLimitKey,
+  loginWithPassword,
+} from "./src/auth/login-service"
+export type {
+  LoginDeps,
+  LoginRequestMeta,
+  LoginSuccess,
+} from "./src/auth/login-service"
+export {
+  appendAuditLog,
+  auditWriteSchema,
+  createPrismaAuditRepository,
+  redactSensitive,
+} from "./src/audit/audit-service"
+export type {
+  AuditRepository,
+  AuditWriteInput,
+} from "./src/audit/audit-service"
+export { ensureUniqueSlug, slugifyTitle } from "./src/crud/slug"
+export type { SlugTakenCheck } from "./src/crud/slug"
+export {
+  paginateWindow,
+  paginationItems,
+  paginationRange,
+  toPaginated,
+} from "./src/crud/pagination"
+export type { PaginationItem, PaginationWindow } from "./src/crud/pagination"
+export {
+  AUDIT_ACTION_FOR_TRANSITION,
+  STATUS_TRANSITIONS,
+  assertHardDeleteAllowed,
+  runHardDelete,
+  runRestoreFromTrash,
+  runSoftDelete,
+  runStatusTransition,
+  transitionStatus,
+} from "./src/crud/lifecycle"
+export type {
+  HardDeleteGuardInput,
+  HardDeleteRepo,
+  LifecycleRow,
+  MutationOutcome,
+  StatusTransition,
+  StatusTransitionRepo,
+  StatusTransitionResult,
+  TrashRepo,
+} from "./src/crud/lifecycle"
+export { mapPrismaWriteError } from "./src/crud/prisma-errors"
+export type { PrismaWriteErrorOptions } from "./src/crud/prisma-errors"
+export { normalizeReorderItems, runReorder } from "./src/crud/reorder"
+export type { ReorderEntry, ReorderRepo } from "./src/crud/reorder"
+export { planBulkTransition, runBulkTransition } from "./src/crud/bulk"
+export type { BulkTransitionPlan, BulkTransitionRepo } from "./src/crud/bulk"
+export {
+  PUBLICATION_ENTITY,
+  PUBLICATION_LIST_QUERY_OPTIONS,
+  countPublicationsByStatus,
+  createPublication,
+  createPublicationRepository,
+  getPublicationForAdmin,
+  listAdminPublications,
+  listPublicPublications,
+  updatePublication,
+} from "./src/content/publication-service"
+export type {
+  AdminPublicationListResult,
+  PublicationLifecycleRepo,
+  PublicationStatusCounts,
+} from "./src/content/publication-service"

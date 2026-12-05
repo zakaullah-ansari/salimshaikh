@@ -1,0 +1,30 @@
+{
+  "name": "@workspace/services",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "lint": "eslint",
+    "format": "prettier --write \"**/*.{ts,tsx}\"",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@workspace/db": "workspace:*",
+    "@workspace/schemas": "workspace:*",
+    "argon2": "^0.45.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@workspace/eslint-config": "workspace:*",
+    "@workspace/typescript-config": "workspace:*",
+    "eslint": "^10",
+    "globals": "^17.14.0",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,420 @@
+// Dr. Salim G. Shaikh — Portfolio & Admin database schema.
+// Locked: Prisma 6.19.3 + Neon PostgreSQL.
+// Runtime queries use pooled DATABASE_URL (-pooler); migrations use DIRECT_URL.
+
+generator client {
+  provider   = "prisma-client"
+  engineType = "client"
+  output     = "../src/generated/prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Status {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+
+  @@map("status")
+}
+
+enum PublicationType {
+  JOURNAL
+  CONFERENCE
+  BOOK_CHAPTER
+
+  @@map("publication_type")
+}
+
+enum TeachingLevel {
+  UG
+  PG
+
+  @@map("teaching_level")
+}
+
+enum AdminRole {
+  ADMIN
+
+  @@map("admin_role")
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  PUBLISH
+  ARCHIVE
+  RESTORE
+  REORDER
+  UPLOAD
+  LOGIN
+  LOGIN_FAILED
+  LOGOUT
+
+  @@map("audit_action")
+}
+
+/// Singleton row (key = "default") holding hero, bio, socials, and UIAble section config.
+model Profile {
+  key               String    @id @default("default")
+  name              String
+  title             String
+  department        String    @default("")
+  departmentShort   String    @default("") @map("department_short")
+  institution       String    @default("")
+  institutionShort  String    @default("") @map("institution_short")
+  affiliation       String    @default("")
+  location          String?
+  statusLabel       String?   @map("status_label")
+  heroLine1         String?   @map("hero_line_1")
+  heroLine2         String?   @map("hero_line_2")
+  heroSummary       String?   @map("hero_summary")
+  tagline           String    @default("")
+  introduction      String?
+  bio               String    @default("")
+  collaborationNote String?   @map("collaboration_note")
+  email             String?
+  avatarMediaId     String?   @map("avatar_media_id")
+  resumeMediaId     String?   @map("resume_media_id")
+  socials           Json      @default("[]")
+  almaMaters        Json      @default("[]") @map("alma_maters")
+  affiliationStrip  Json      @default("[]") @map("affiliation_strip")
+  researchWorkflow  Json      @default("[]") @map("research_workflow")
+  processStandards  Json      @default("[]") @map("process_standards")
+  status            Status    @default(PUBLISHED)
+  order             Int       @default(0)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  avatar Media? @relation("ProfileAvatar", fields: [avatarMediaId], references: [id], onDelete: Restrict)
+  resume Media? @relation("ProfileResume", fields: [resumeMediaId], references: [id], onDelete: Restrict)
+
+  @@index([avatarMediaId])
+  @@index([resumeMediaId])
+  @@map("profile")
+}
+
+model Media {
+  id           String    @id @default(uuid())
+  filename     String
+  key          String    @unique
+  mime         String
+  size         Int
+  url          String
+  width        Int?
+  height       Int?
+  alt          String
+  checksum     String?
+  uploadedById String?   @map("uploaded_by_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  uploadedBy         Admin?          @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  profileAvatars     Profile[]       @relation("ProfileAvatar")
+  profileResumes     Profile[]       @relation("ProfileResume")
+  settingsOgImages   Settings[]      @relation("SettingsOgImage")
+  articleCovers      Article[]       @relation("ArticleCover")
+  blogCovers         Blog[]          @relation("BlogCover")
+  certificationMedia Certification[] @relation("CertificationMedia")
+
+  @@index([checksum])
+  @@index([uploadedById])
+  @@index([deletedAt, createdAt])
+  @@map("media")
+}
+
+model Admin {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  name         String
+  role         AdminRole @default(ADMIN)
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  sessions  Session[]
+  auditLogs AuditLog[]
+  uploads   Media[]
+
+  @@map("admins")
+}
+
+model Session {
+  id            String   @id @default(uuid())
+  tokenHash     String   @unique @map("token_hash")
+  adminId       String   @map("admin_id")
+  expiresAt     DateTime @map("expires_at")
+  idleExpiresAt DateTime @map("idle_expires_at")
+  rotatedFromId String?  @map("rotated_from_id")
+  ip            String?
+  userAgent     String?  @map("user_agent")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@index([expiresAt])
+  @@index([idleExpiresAt])
+  @@map("sessions")
+}
+
+/// Append-only audit trail: no updatedAt column, no update/delete repos.
+model AuditLog {
+  id            String      @id @default(uuid())
+  actorId       String?     @map("actor_id")
+  actorEmail    String?     @map("actor_email")
+  action        AuditAction
+  entity        String
+  entityId      String?     @map("entity_id")
+  diff          Json?
+  correlationId String      @map("correlation_id")
+  ip            String?
+  userAgent     String?     @map("user_agent")
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  actor Admin? @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([entity, entityId])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([correlationId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+/// Singleton row (key = "default") for SEO metadata, OG share image, and site settings.
+model Settings {
+  key            String    @id @default("default")
+  seoTitle       String    @map("seo_title")
+  seoDescription String    @map("seo_description")
+  ogImageMediaId String?   @map("og_image_media_id")
+  siteUrl        String    @map("site_url")
+  analyticsId    String?   @map("analytics_id")
+  status         Status    @default(PUBLISHED)
+  order          Int       @default(0)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  ogImage Media? @relation("SettingsOgImage", fields: [ogImageMediaId], references: [id], onDelete: Restrict)
+
+  @@index([ogImageMediaId])
+  @@map("settings")
+}
+
+model Publication {
+  id          String          @id @default(uuid())
+  slug        String          @unique
+  title       String
+  venue       String
+  publisher   String?
+  type        PublicationType @default(JOURNAL)
+  year        Int
+  authors     String[]        @default([])
+  topics      String[]        @default([])
+  abstract    String?
+  doi         String?
+  url         String?
+  scholarUrl  String?         @map("scholar_url")
+  isReview    Boolean         @default(false) @map("is_review")
+  publishedAt DateTime?       @map("published_at")
+  status      Status          @default(DRAFT)
+  order       Int             @default(0)
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+  deletedAt   DateTime?       @map("deleted_at")
+
+  @@index([status, deletedAt, year])
+  @@index([type, status])
+  @@map("publications")
+}
+
+/// Research areas / specializations rendered in the asymmetric research bento.
+model Specialization {
+  id          String    @id @default(uuid())
+  slug        String    @unique
+  eyebrow     String    @default("")
+  title       String
+  description String    @default("")
+  icon        String    @default("brain")
+  visual      String    @default("pipeline")
+  tags        String[]  @default([])
+  wide        Boolean   @default(false)
+  flagship    Boolean   @default(false)
+  status      Status    @default(DRAFT)
+  order       Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  @@index([status, deletedAt, order])
+  @@map("specializations")
+}
+
+/// Long-form scholarly essays / articles (distinct from informal blog posts).
+model Article {
+  id           String    @id @default(uuid())
+  slug         String    @unique
+  title        String
+  summary      String    @default("")
+  content      String    @default("")
+  tags         String[]  @default([])
+  url          String?
+  coverMediaId String?   @map("cover_media_id")
+  publishedAt  DateTime? @map("published_at")
+  status       Status    @default(DRAFT)
+  order        Int       @default(0)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  cover Media? @relation("ArticleCover", fields: [coverMediaId], references: [id], onDelete: Restrict)
+
+  @@index([coverMediaId])
+  @@index([status, deletedAt, publishedAt])
+  @@map("articles")
+}
+
+model Achievement {
+  id          String    @id @default(uuid())
+  title       String
+  issuer      String    @default("")
+  description String    @default("")
+  achievedOn  DateTime? @map("achieved_on")
+  url         String?
+  status      Status    @default(DRAFT)
+  order       Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  @@index([status, deletedAt, order])
+  @@map("achievements")
+}
+
+model Blog {
+  id           String    @id @default(uuid())
+  slug         String    @unique
+  title        String
+  excerpt      String    @default("")
+  content      String    @default("")
+  tags         String[]  @default([])
+  readingTime  Int       @default(1) @map("reading_time")
+  coverMediaId String?   @map("cover_media_id")
+  publishedAt  DateTime? @map("published_at")
+  status       Status    @default(DRAFT)
+  order        Int       @default(0)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  cover Media? @relation("BlogCover", fields: [coverMediaId], references: [id], onDelete: Restrict)
+
+  @@index([coverMediaId])
+  @@index([status, deletedAt, publishedAt])
+  @@map("blogs")
+}
+
+model Certification {
+  id            String    @id @default(uuid())
+  title         String
+  issuer        String
+  description   String?
+  issuedOn      DateTime? @map("issued_on")
+  expiresOn     DateTime? @map("expires_on")
+  credentialId  String?   @map("credential_id")
+  credentialUrl String?   @map("credential_url")
+  mediaId       String?   @map("media_id")
+  status        Status    @default(DRAFT)
+  order         Int       @default(0)
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  media Media? @relation("CertificationMedia", fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@index([mediaId])
+  @@index([status, deletedAt, order])
+  @@map("certifications")
+}
+
+model Teaching {
+  id          String        @id @default(uuid())
+  title       String
+  category    String        @default("")
+  level       TeachingLevel @default(UG)
+  institution String?
+  description String?
+  status      Status        @default(DRAFT)
+  order       Int           @default(0)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  deletedAt   DateTime?     @map("deleted_at")
+
+  @@index([status, deletedAt, order])
+  @@index([level, status])
+  @@map("teaching")
+}
+
+model Education {
+  id          String    @id @default(uuid())
+  degree      String
+  field       String    @default("")
+  institution String
+  year        String
+  awardedOn   String?   @map("awarded_on")
+  thesis      String?
+  isDoctorate Boolean   @default(false) @map("is_doctorate")
+  status      Status    @default(DRAFT)
+  order       Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  @@index([status, deletedAt, order])
+  @@map("education")
+}
+
+model Experience {
+  id             String    @id @default(uuid())
+  role           String
+  organization   String
+  department     String?
+  location       String?
+  employmentType String?   @map("employment_type")
+  startDate      DateTime  @map("start_date")
+  endDate        DateTime? @map("end_date")
+  isCurrent      Boolean   @default(false) @map("is_current")
+  description    String    @default("")
+  highlights     String[]  @default([])
+  status         Status    @default(DRAFT)
+  order          Int       @default(0)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  @@index([status, deletedAt, order])
+  @@map("experience")
+}
+
+model Faq {
+  id        String    @id @default(uuid())
+  question  String
+  answer    String
+  status    Status    @default(DRAFT)
+  order     Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([status, deletedAt, order])
+  @@map("faqs")
+}
