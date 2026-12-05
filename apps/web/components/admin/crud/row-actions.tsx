@@ -25,7 +25,7 @@ import {
   Trash2Icon,
 } from "lucide-react"
 
-import type { MutationFailure } from "./mutation-feedback"
+import type { MutationFailure, MutationNoticeState } from "./mutation-feedback"
 import type { StatusTransitionAction } from "./types"
 
 export function RowActions({
@@ -39,6 +39,7 @@ export function RowActions({
   onRequestHardDelete,
   onFailure,
   onAnnounce,
+  onSuccess,
 }: {
   id: string
   title: string
@@ -50,6 +51,7 @@ export function RowActions({
   onRequestHardDelete: () => void
   onFailure: (failure: MutationFailure) => void
   onAnnounce?: (message: string) => void
+  onSuccess?: (notice: MutationNoticeState) => void
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -60,6 +62,35 @@ export function RowActions({
       if (result.ok) {
         router.refresh()
         onAnnounce?.(successMessage)
+        onSuccess?.({
+          kind: "success",
+          title: successMessage,
+          action:
+            transition === "ARCHIVE"
+              ? {
+                  label: "Undo",
+                  onAction: async () => {
+                    const undone = await transitionAction({
+                      id,
+                      transition: "RESTORE",
+                    })
+                    if (undone.ok) {
+                      router.refresh()
+                      onAnnounce?.(`Restored "${title}" to drafts.`)
+                      onSuccess?.({
+                        kind: "success",
+                        title: `Restored "${title}" to drafts.`,
+                      })
+                    } else {
+                      onFailure({
+                        error: undone.error,
+                        correlationId: undone.correlationId,
+                      })
+                    }
+                  },
+                }
+              : undefined,
+        })
       } else {
         onFailure({
           error: result.error,

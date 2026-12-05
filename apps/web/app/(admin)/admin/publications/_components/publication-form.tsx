@@ -118,6 +118,7 @@ function PublicationFields({ publication }: { publication?: Publication }) {
             >
               <Select<PublicationType>
                 name="type"
+                items={TYPE_LABELS}
                 value={pubType}
                 onValueChange={(value) => {
                   if (value) setPubType(value)
@@ -391,7 +392,6 @@ export function PublicationForm({
   return (
     <CrudForm<PublicationFormState>
       action={action}
-      cancelHref="/admin/publications"
       defaultStatus={publication?.status ?? "DRAFT"}
       defaultTitle={publication?.title ?? ""}
     >

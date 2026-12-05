@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useCallback, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import type { Status } from "@workspace/schemas"
 import { Button } from "@workspace/ui/components/button"
@@ -14,8 +14,13 @@ import {
   SaveIcon,
 } from "lucide-react"
 
-import { MutationNotice, type MutationFailure } from "./mutation-feedback"
+import {
+  MutationNotice,
+  type MutationFailure,
+  type MutationNoticeState,
+} from "./mutation-feedback"
 import { StatusBadge } from "./status-badge"
+import { UnsavedChangesGuard } from "./unsaved-changes-guard"
 import type { ReorderAction } from "./types"
 
 export interface ReorderItemData {
@@ -62,7 +67,10 @@ export function ReorderList({
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
   const [announcement, setAnnouncement] = useState("")
-  const [failure, setFailure] = useState<MutationFailure | null>(null)
+  const [notice, setNotice] = useState<MutationNoticeState | null>(null)
+  const dismissNotice = useCallback(() => setNotice(null), [])
+  const setFailure = (failure: MutationFailure) =>
+    setNotice({ kind: "error", ...failure })
   const [pending, startTransition] = useTransition()
 
   const isDirty = ordered.map((item) => item.id).join("|") !== baselineIds
@@ -95,7 +103,9 @@ export function ReorderList({
       })
       if (result.ok) {
         setBaselineIds(snapshot.map((item) => item.id).join("|"))
-        setAnnouncement(`Saved new order for ${entityPlural.toLowerCase()}.`)
+        const msg = `Saved new order for ${entityPlural.toLowerCase()}.`
+        setAnnouncement(msg)
+        setNotice({ kind: "success", title: msg })
         router.refresh()
       } else {
         setFailure({
@@ -112,7 +122,16 @@ export function ReorderList({
     setAnnouncement("Order reset.")
   }
 
-  if (items.length === 0) return null
+  const discardGuard = (
+    <UnsavedChangesGuard
+      isDirty={isDirty && !pending}
+      onDiscard={() => setOrdered(items)}
+      description="You have unsaved order changes. Leaving this page will discard your new arrangement."
+      stayLabel="Keep reordering"
+    />
+  )
+
+  if (items.length === 0) return discardGuard
 
   return (
     <div className="flex flex-col gap-4">
@@ -249,7 +268,8 @@ export function ReorderList({
         ))}
       </ol>
 
-      <MutationNotice failure={failure} onDismiss={() => setFailure(null)} />
+      {discardGuard}
+      <MutationNotice notice={notice} onDismiss={dismissNotice} />
     </div>
   )
 }

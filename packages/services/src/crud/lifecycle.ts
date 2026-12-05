@@ -110,7 +110,9 @@ export interface StatusTransitionRepo<TRow extends LifecycleRow> {
   findById(id: string): Promise<(TRow & { publishedAt?: Date | null }) | null>
   updateStatus(
     id: string,
-    data: { status: Status; publishedAt?: Date }
+    data: { status: Status; publishedAt?: Date },
+    /** Optimistic concurrency guard: abort if status changed since read. */
+    expectedStatus?: Status
   ): Promise<TRow>
 }
 
@@ -148,7 +150,7 @@ export async function runStatusTransition<TRow extends LifecycleRow>(
     data.publishedAt = clock.now()
   }
 
-  const after = await repo.updateStatus(id, data)
+  const after = await repo.updateStatus(id, data, row.status)
   return {
     before: row,
     after,

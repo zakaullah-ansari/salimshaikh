@@ -79,11 +79,14 @@ function mockDb(
   options: { existingRow?: PublicationRow | null } = {}
 ) {
   const existingRow = options.existingRow ?? null
+  let lastWrittenData: Partial<PublicationRow> = {}
   const publication = {
     findFirst: vi.fn(async (args?: { select?: unknown }) =>
       args?.select ? null : existingRow
     ),
-    findUnique: vi.fn(async () => null),
+    findUnique: vi.fn(async (_args?: { where: { id: string } }) =>
+      existingRow ? { ...existingRow, ...lastWrittenData } : null
+    ),
     findMany: vi.fn(async () => []),
     count: vi.fn(async () => 0),
     groupBy: vi.fn(async () => []),
@@ -91,15 +94,10 @@ function mockDb(
     create: vi.fn(async ({ data }: { data: Partial<PublicationRow> }) =>
       makeRow({ ...data, id: PUB_ID } as Partial<PublicationRow>)
     ),
-    update: vi.fn(
-      async ({
-        where,
-        data,
-      }: {
-        where: { id: string }
-        data: Partial<PublicationRow>
-      }) => makeRow({ id: where.id, ...data })
-    ),
+    updateMany: vi.fn(async ({ data }: { data: Partial<PublicationRow> }) => {
+      lastWrittenData = data
+      return { count: 1 }
+    }),
     ...overrides,
   }
   return {
@@ -223,19 +221,36 @@ describe("updatePublication", () => {
     ).rejects.toMatchObject({ code: "NOT_FOUND" })
   })
 
-  it("excludes self when checking slug uniqueness", async () => {
+  it("skips slug lookup when unchanged, and excludes self when slug changes", async () => {
     const existing = makeRow()
-    const { db, publication } = mockDb({
-      findFirst: vi
-        .fn()
-        .mockResolvedValueOnce(existing) // load existing row
-        .mockResolvedValueOnce(null), // slug lookup
-    })
-    await updatePublication(ADMIN, PUB_ID, validInput(), db, clock)
-    expect(publication.findFirst).toHaveBeenNthCalledWith(2, {
-      where: { slug: existing.slug, id: { not: PUB_ID } },
+    const unchanged = mockDb({}, { existingRow: existing })
+    await updatePublication(ADMIN, PUB_ID, validInput(), unchanged.db, clock)
+    expect(unchanged.publication.findFirst).toHaveBeenCalledTimes(1)
+
+    const changed = mockDb({}, { existingRow: existing })
+    const outcome = await updatePublication(
+      ADMIN,
+      PUB_ID,
+      validInput({ slug: "brand-new-slug" }),
+      changed.db,
+      clock
+    )
+    expect(outcome.before.slug).toBe(existing.slug)
+    expect(outcome.after.slug).toBe("brand-new-slug")
+    expect(changed.publication.findFirst).toHaveBeenNthCalledWith(2, {
+      where: { slug: "brand-new-slug", id: { not: PUB_ID } },
       select: { id: true },
     })
+  })
+
+  it("rejects with CONFLICT when compare-and-swap detects a concurrent change", async () => {
+    const { db } = mockDb(
+      { updateMany: vi.fn(async () => ({ count: 0 })) },
+      { existingRow: makeRow({ status: "DRAFT" }) }
+    )
+    await expect(
+      updatePublication(ADMIN, PUB_ID, validInput(), db, clock)
+    ).rejects.toMatchObject({ code: "CONFLICT" })
   })
 
   it("blocks direct status changes on ARCHIVED rows", async () => {
@@ -251,7 +266,7 @@ describe("updatePublication", () => {
         clock
       )
     ).rejects.toMatchObject({ code: "CONFLICT" })
-    expect(publication.update).not.toHaveBeenCalled()
+    expect(publication.updateMany).not.toHaveBeenCalled()
   })
 
   it("stamps publishedAt on first publish via edit, then preserves it on later edits", async () => {
@@ -264,8 +279,8 @@ describe("updatePublication", () => {
       first.db,
       clock
     )
-    expect(first.publication.update).toHaveBeenCalledWith({
-      where: { id: PUB_ID },
+    expect(first.publication.updateMany).toHaveBeenCalledWith({
+      where: { id: PUB_ID, deletedAt: null, status: "DRAFT" },
       data: expect.objectContaining({ publishedAt: NOW }),
     })
 
@@ -287,8 +302,8 @@ describe("updatePublication", () => {
       second.db,
       clock
     )
-    expect(second.publication.update).toHaveBeenCalledWith({
-      where: { id: PUB_ID },
+    expect(second.publication.updateMany).toHaveBeenCalledWith({
+      where: { id: PUB_ID, deletedAt: null, status: "PUBLISHED" },
       data: expect.objectContaining({ publishedAt: originalPublishDate }),
     })
   })
@@ -373,7 +388,7 @@ describe("listAdminPublications & listPublicPublications", () => {
     const boom = new Error("connection reset")
     const { db } = mockDb(
       {
-        update: vi.fn(async () => {
+        updateMany: vi.fn(async () => {
           throw boom
         }),
       },

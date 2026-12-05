@@ -94,11 +94,33 @@ export type { ReorderEntry, ReorderRepo } from "./src/crud/reorder"
 export { planBulkTransition, runBulkTransition } from "./src/crud/bulk"
 export type { BulkTransitionPlan, BulkTransitionRepo } from "./src/crud/bulk"
 export {
+  createContentItem,
+  createPrismaContentStore,
+  getContentItemForAdmin,
+  listAdminContent,
+  textSearchClauses,
+  updateContentItem,
+} from "./src/crud/content-service"
+export type {
+  AdminContentListResult,
+  AdminListConfig,
+  ContentClient,
+  ContentLifecycleRepo,
+  ContentRow,
+  ContentStatusCounts,
+  ContentStore,
+  ContentStoreOptions,
+  PrismaContentDelegate,
+  SlugOwnerLookup,
+  WriteContentConfig,
+} from "./src/crud/content-service"
+export {
   PUBLICATION_ENTITY,
   PUBLICATION_LIST_QUERY_OPTIONS,
   countPublicationsByStatus,
   createPublication,
   createPublicationRepository,
+  createPublicationStore,
   getPublicationForAdmin,
   listAdminPublications,
   listPublicPublications,

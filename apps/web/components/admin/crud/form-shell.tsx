@@ -10,25 +10,11 @@ import {
   useRef,
   useState,
 } from "react"
-import { useRouter } from "next/navigation"
 import type { Status } from "@workspace/schemas"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@workspace/ui/components/alert-dialog"
 import { cn } from "@workspace/ui/lib/utils"
 
-import {
-  FormAlert,
-  useUnsavedChangesWarning,
-  type CrudActionState,
-} from "./form-primitives"
+import { FormAlert, type CrudActionState } from "./form-primitives"
+import { UnsavedChangesGuard } from "./unsaved-changes-guard"
 import type { CrudFormAction } from "./types"
 
 export interface CrudFormContextValue {
@@ -58,7 +44,6 @@ export interface CrudFormProps<
   TState extends CrudActionState = CrudActionState,
 > {
   action: CrudFormAction<TState>
-  cancelHref: string
   defaultStatus?: Status
   defaultTitle?: string
   /** Input `name` watched for live slug derivation (default `"title"`). */
@@ -78,7 +63,6 @@ export interface CrudFormProps<
  */
 export function CrudForm<TState extends CrudActionState = CrudActionState>({
   action,
-  cancelHref,
   defaultStatus = "DRAFT",
   defaultTitle = "",
   titleFieldName = "title",
@@ -86,7 +70,6 @@ export function CrudForm<TState extends CrudActionState = CrudActionState>({
   className,
   children,
 }: CrudFormProps<TState>) {
-  const router = useRouter()
   const formRef = useRef<HTMLFormElement | null>(null)
   const [state, formAction] = useActionState<TState, FormData>(
     action,
@@ -95,12 +78,8 @@ export function CrudForm<TState extends CrudActionState = CrudActionState>({
   const [title, setTitle] = useState(defaultTitle)
   const [status, setStatus] = useState<Status>(defaultStatus)
   const [isDirty, setIsDirty] = useState(false)
-  const [discardOpen, setDiscardOpen] = useState(false)
-  const pendingHrefRef = useRef<string>(cancelHref)
   const handledStateRef = useRef<CrudActionState>(null)
   const submittedSnapshotRef = useRef<FormData | null>(null)
-
-  useUnsavedChangesWarning(isDirty)
 
   useEffect(() => {
     if (!state || state.ok || handledStateRef.current === state) return
@@ -171,41 +150,6 @@ export function CrudForm<TState extends CrudActionState = CrudActionState>({
     }
   }
 
-  /** Intercept same-origin link clicks inside the form while dirty. */
-  function handleCaptureClick(event: React.MouseEvent<HTMLFormElement>) {
-    if (!isDirty || event.defaultPrevented) return
-    if (
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    ) {
-      return
-    }
-    const anchor = (event.target as HTMLElement).closest<HTMLAnchorElement>(
-      "a[href]"
-    )
-    if (
-      !anchor ||
-      anchor.target === "_blank" ||
-      anchor.hasAttribute("download")
-    ) {
-      return
-    }
-    const url = new URL(anchor.href, window.location.href)
-    if (url.origin !== window.location.origin) return
-    if (
-      url.pathname === window.location.pathname &&
-      url.search === window.location.search
-    ) {
-      return
-    }
-    event.preventDefault()
-    pendingHrefRef.current = `${url.pathname}${url.search}${url.hash}`
-    setDiscardOpen(true)
-  }
-
   return (
     <CrudFormContext.Provider value={contextValue}>
       <form
@@ -217,7 +161,6 @@ export function CrudForm<TState extends CrudActionState = CrudActionState>({
         }}
         onInput={handleFormInput}
         onChange={() => setIsDirty(true)}
-        onClickCapture={handleCaptureClick}
         className={cn("flex flex-col gap-6", className)}
       >
         <FormAlert state={state} />
@@ -240,32 +183,10 @@ export function CrudForm<TState extends CrudActionState = CrudActionState>({
         </div>
       </form>
 
-      <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
-            <AlertDialogDescription>
-              You have edits that have not been saved. Leaving this page will
-              discard them permanently.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="cursor-pointer rounded-full">
-              Keep editing
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              className="cursor-pointer rounded-full"
-              onClick={() => {
-                setIsDirty(false)
-                router.push(pendingHrefRef.current)
-              }}
-            >
-              Discard changes
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <UnsavedChangesGuard
+        isDirty={isDirty}
+        onDiscard={() => setIsDirty(false)}
+      />
     </CrudFormContext.Provider>
   )
 }

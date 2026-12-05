@@ -144,19 +144,6 @@ export function PendingSubmitButton({
   )
 }
 
-/** Warns before tab/browser close while a form has unsaved edits. */
-export function useUnsavedChangesWarning(isDirty: boolean): void {
-  useEffect(() => {
-    if (!isDirty) return
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-      event.returnValue = ""
-    }
-    window.addEventListener("beforeunload", onBeforeUnload)
-    return () => window.removeEventListener("beforeunload", onBeforeUnload)
-  }, [isDirty])
-}
-
 /**
  * Slug field that auto-derives from a watched title until manually edited.
  * Submits via a single hidden input so FormData never contains duplicates.

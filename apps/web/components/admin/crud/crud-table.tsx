@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useMemo, useState, useTransition } from "react"
+import { useMemo, useCallback, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import type {
   BulkTransition,
@@ -30,7 +30,11 @@ import {
 import { SortableHeader } from "./sortable-header"
 import { EmptyState } from "./empty-state"
 import { HardDeleteDialog } from "./hard-delete-dialog"
-import { MutationNotice, type MutationFailure } from "./mutation-feedback"
+import {
+  MutationNotice,
+  type MutationFailure,
+  type MutationNoticeState,
+} from "./mutation-feedback"
 import { RowActions } from "./row-actions"
 import { StatusBadge } from "./status-badge"
 import type {
@@ -92,7 +96,12 @@ export function CrudTable<TRow extends CrudRow>({
     id: string
     title: string
   } | null>(null)
-  const [failure, setFailure] = useState<MutationFailure | null>(null)
+  const [notice, setNotice] = useState<MutationNoticeState | null>(null)
+  const dismissNotice = useCallback(() => setNotice(null), [])
+  const setFailure = useCallback(
+    (failure: MutationFailure) => setNotice({ kind: "error", ...failure }),
+    []
+  )
   const [announcement, setAnnouncement] = useState("")
   const [bulkPending, startBulkTransition] = useTransition()
 
@@ -160,6 +169,39 @@ export function CrudTable<TRow extends CrudRow>({
         setSelectedIds(new Set())
         setAnnouncement(successMessage)
         router.refresh()
+        const restorableIds =
+          transition === "ARCHIVE"
+            ? selectedRows
+                .filter((row) => row.status !== "ARCHIVED")
+                .map((row) => row.id)
+            : []
+        setNotice({
+          kind: "success",
+          title: successMessage,
+          action:
+            restorableIds.length > 0
+              ? {
+                  label: "Undo",
+                  onAction: async () => {
+                    const undone = await bulkAction({
+                      ids: restorableIds,
+                      transition: "RESTORE",
+                    })
+                    if (undone.ok) {
+                      router.refresh()
+                      const msg = `Restored ${restorableIds.length} item(s) to drafts.`
+                      setAnnouncement(msg)
+                      setNotice({ kind: "success", title: msg })
+                    } else {
+                      setFailure({
+                        error: undone.error,
+                        correlationId: undone.correlationId,
+                      })
+                    }
+                  },
+                }
+              : undefined,
+        })
       } else {
         setFailure({
           error: result.error,
@@ -212,7 +254,10 @@ export function CrudTable<TRow extends CrudRow>({
               {showStatusColumn ? (
                 <TableHead scope="col">Status</TableHead>
               ) : null}
-              <TableHead scope="col" className="w-14 text-end">
+              <TableHead
+                scope="col"
+                className="sticky end-0 z-[2] w-14 bg-card text-end"
+              >
                 <span className="sr-only">Actions</span>
               </TableHead>
             </TableRow>
@@ -247,7 +292,7 @@ export function CrudTable<TRow extends CrudRow>({
                       <StatusBadge status={row.status} />
                     </TableCell>
                   ) : null}
-                  <TableCell className="text-end">
+                  <TableCell className="sticky end-0 z-[1] w-14 bg-card text-end shadow-[-8px_0_12px_-8px_var(--color-border)] after:pointer-events-none after:absolute after:inset-0 group-hover/row:after:bg-muted/40 group-data-[state=selected]/row:after:bg-primary-soft/50">
                     <RowActions
                       id={row.id}
                       title={title}
@@ -261,6 +306,7 @@ export function CrudTable<TRow extends CrudRow>({
                       }
                       onFailure={setFailure}
                       onAnnounce={setAnnouncement}
+                      onSuccess={setNotice}
                     />
                   </TableCell>
                 </TableRow>
@@ -387,10 +433,19 @@ export function CrudTable<TRow extends CrudRow>({
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null)
         }}
-        onDeleted={() => setDeleteTarget(null)}
+        onDeleted={() => {
+          const deletedTitle = deleteTarget?.title
+          setDeleteTarget(null)
+          if (deletedTitle) {
+            setNotice({
+              kind: "success",
+              title: `Permanently deleted "${deletedTitle}".`,
+            })
+          }
+        }}
       />
 
-      <MutationNotice failure={failure} onDismiss={() => setFailure(null)} />
+      <MutationNotice notice={notice} onDismiss={dismissNotice} />
     </div>
   )
 }

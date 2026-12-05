@@ -182,10 +182,14 @@ describe("status lifecycle", () => {
       clock
     )
     expect(first.changed).toBe(true)
-    expect(updateStatus).toHaveBeenCalledWith("a", {
-      status: "PUBLISHED",
-      publishedAt: FIXED_NOW,
-    })
+    expect(updateStatus).toHaveBeenCalledWith(
+      "a",
+      {
+        status: "PUBLISHED",
+        publishedAt: FIXED_NOW,
+      },
+      "DRAFT"
+    )
 
     updateStatus.mockClear()
     const noop = await runStatusTransition(
