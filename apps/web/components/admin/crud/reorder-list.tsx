@@ -14,11 +14,8 @@ import {
   SaveIcon,
 } from "lucide-react"
 
-import {
-  MutationNotice,
-  type MutationFailure,
-  type MutationNoticeState,
-} from "./mutation-feedback"
+import type { MutationFailure } from "./mutation-feedback"
+import { useAdminNotice } from "./notice-provider"
 import { StatusBadge } from "./status-badge"
 import { UnsavedChangesGuard } from "./unsaved-changes-guard"
 import type { ReorderAction } from "./types"
@@ -67,8 +64,7 @@ export function ReorderList({
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
   const [announcement, setAnnouncement] = useState("")
-  const [notice, setNotice] = useState<MutationNoticeState | null>(null)
-  const dismissNotice = useCallback(() => setNotice(null), [])
+  const setNotice = useAdminNotice()
   const setFailure = (failure: MutationFailure) =>
     setNotice({ kind: "error", ...failure })
   const [pending, startTransition] = useTransition()
@@ -269,7 +265,6 @@ export function ReorderList({
       </ol>
 
       {discardGuard}
-      <MutationNotice notice={notice} onDismiss={dismissNotice} />
     </div>
   )
 }

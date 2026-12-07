@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useActionState, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import {
   AlertDialog,
@@ -23,7 +23,7 @@ import {
   PendingSubmitButton,
   describedByIds,
 } from "./form-primitives"
-import type { HardDeleteFormAction } from "./types"
+import type { CrudActionState, HardDeleteFormAction } from "./types"
 
 export function HardDeleteDialog({
   id,
@@ -43,18 +43,18 @@ export function HardDeleteDialog({
   trigger?: React.ReactElement
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  onDeleted?: () => void
+  onDeleted?: (deletedTitle: string) => void
 }) {
   const router = useRouter()
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
   const open = controlledOpen ?? uncontrolledOpen
   const setOpen = controlledOnOpenChange ?? setUncontrolledOpen
 
-  const [state, formAction] = useActionState(action, null)
+  const [state, setState] = useState<CrudActionState>(null)
+  const [pending, startTransition] = useTransition()
   const [confirmTitle, setConfirmTitle] = useState("")
   const [copied, setCopied] = useState(false)
   const cancelRef = useRef<HTMLButtonElement | null>(null)
-  const handledStateRef = useRef<unknown>(null)
 
   const matches =
     confirmTitle.trim() === title.trim() && title.trim().length > 0
@@ -63,19 +63,39 @@ export function HardDeleteDialog({
     if (!open) {
       setConfirmTitle("")
       setCopied(false)
-      handledStateRef.current = null
+      setState(null)
     }
   }, [open])
 
-  useEffect(() => {
-    if (state?.ok && handledStateRef.current !== state) {
-      handledStateRef.current = state
-      setOpen(false)
-      setConfirmTitle("")
-      router.refresh()
-      onDeleted?.()
-    }
-  }, [state, setOpen, router, onDeleted])
+  // Imperative submit (not useActionState + effect): deleting the last row
+  // revalidates the list in the same flight payload, unmounting the table into
+  // its empty state before a post-render effect would ever observe `state.ok`.
+  // `onDeleted` notifies the workspace-level provider in AdminLayout directly.
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    // Button stays disabled until `matches`, but never short-circuit submits here:
+    // the server is the authoritative exact-title + ARCHIVED guard and returns
+    // inline `confirmTitle` errors if a submit bypasses the disabled button.
+    if (pending) return
+    setState(null)
+    const deletedTitle = title
+    const formData = new FormData()
+    formData.set("id", id)
+    formData.set("confirmTitle", confirmTitle)
+
+    startTransition(async () => {
+      const result = await action(null, formData)
+      if (result?.ok) {
+        setState(null)
+        setConfirmTitle("")
+        onDeleted?.(deletedTitle)
+        setOpen(false)
+        router.refresh()
+      } else {
+        setState(result)
+      }
+    })
+  }
 
   async function copyTitle() {
     try {
@@ -91,7 +111,11 @@ export function HardDeleteDialog({
     <AlertDialog open={open} onOpenChange={setOpen}>
       {trigger ? <AlertDialogTrigger render={trigger} /> : null}
       <AlertDialogContent initialFocus={cancelRef}>
-        <form action={formAction} className="flex flex-col gap-4" noValidate>
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-4"
+          noValidate
+        >
           <input type="hidden" name="id" value={id} />
 
           <AlertDialogHeader>
@@ -182,7 +206,8 @@ export function HardDeleteDialog({
             </AlertDialogCancel>
             <PendingSubmitButton
               variant="destructive"
-              disabled={!matches}
+              disabled={!matches || pending}
+              isPending={pending}
               pendingLabel="Deleting…"
             >
               Permanently delete

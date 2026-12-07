@@ -4,6 +4,7 @@ import { requireAdminOrRedirect } from "@workspace/actions/server"
 
 import { AdminNav } from "@/components/admin/admin-nav"
 import { AdminTopbar } from "@/components/admin/admin-topbar"
+import { AdminNoticeProvider } from "@/components/admin/crud/notice-provider"
 
 export const dynamic = "force-dynamic"
 
@@ -22,43 +23,45 @@ export default async function AdminLayout({
   const actor = await requireAdminOrRedirect("/admin")
 
   return (
-    <div className="flex min-h-svh flex-1">
-      <aside className="sticky top-0 hidden h-svh w-68 shrink-0 flex-col border-e bg-card/40 lg:flex">
-        <div className="flex h-16 shrink-0 items-center border-b px-6">
-          <Link
-            href="/admin"
-            className="flex min-w-0 items-center gap-3 rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <span
-              aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground shadow-xs"
+    <AdminNoticeProvider>
+      <div className="flex min-h-svh flex-1">
+        <aside className="sticky top-0 hidden h-svh w-68 shrink-0 flex-col border-e bg-card/40 lg:flex">
+          <div className="flex h-16 shrink-0 items-center border-b px-6">
+            <Link
+              href="/admin"
+              className="flex min-w-0 items-center gap-3 rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-              SG
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate font-heading text-sm font-semibold">
-                Portfolio Admin
+              <span
+                aria-hidden="true"
+                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground shadow-xs"
+              >
+                SG
               </span>
-              <span className="block truncate text-xs text-muted-foreground">
-                Single-admin workspace
+              <span className="min-w-0">
+                <span className="block truncate font-heading text-sm font-semibold">
+                  Portfolio Admin
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  Single-admin workspace
+                </span>
               </span>
-            </span>
-          </Link>
-        </div>
-        <div className="flex min-h-0 flex-1 flex-col pt-4">
-          <AdminNav />
-        </div>
-      </aside>
+            </Link>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col pt-4">
+            <AdminNav />
+          </div>
+        </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <AdminTopbar actor={actor} />
-        <main
-          id="main-content"
-          className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8"
-        >
-          {children}
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <AdminTopbar actor={actor} />
+          <main
+            id="main-content"
+            className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8"
+          >
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </AdminNoticeProvider>
   )
 }

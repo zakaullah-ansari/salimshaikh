@@ -127,7 +127,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     group: "Content",
     icon: BadgeCheck,
     step: 6,
-    implemented: false,
+    implemented: true,
   },
   {
     slug: "teaching",
@@ -137,7 +137,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     group: "Content",
     icon: GraduationCap,
     step: 6,
-    implemented: false,
+    implemented: true,
   },
   {
     slug: "education",
@@ -147,7 +147,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     group: "Content",
     icon: School,
     step: 6,
-    implemented: false,
+    implemented: true,
   },
   {
     slug: "experience",
@@ -157,7 +157,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     group: "Content",
     icon: Briefcase,
     step: 6,
-    implemented: false,
+    implemented: true,
   },
   {
     slug: "faqs",
@@ -167,7 +167,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     group: "Content",
     icon: MessageCircleQuestion,
     step: 6,
-    implemented: false,
+    implemented: true,
   },
   {
     slug: "media",

@@ -30,11 +30,8 @@ import {
 import { SortableHeader } from "./sortable-header"
 import { EmptyState } from "./empty-state"
 import { HardDeleteDialog } from "./hard-delete-dialog"
-import {
-  MutationNotice,
-  type MutationFailure,
-  type MutationNoticeState,
-} from "./mutation-feedback"
+import type { MutationFailure } from "./mutation-feedback"
+import { useAdminNotice } from "./notice-provider"
 import { RowActions } from "./row-actions"
 import { StatusBadge } from "./status-badge"
 import type {
@@ -96,11 +93,10 @@ export function CrudTable<TRow extends CrudRow>({
     id: string
     title: string
   } | null>(null)
-  const [notice, setNotice] = useState<MutationNoticeState | null>(null)
-  const dismissNotice = useCallback(() => setNotice(null), [])
+  const setNotice = useAdminNotice()
   const setFailure = useCallback(
     (failure: MutationFailure) => setNotice({ kind: "error", ...failure }),
-    []
+    [setNotice]
   )
   const [announcement, setAnnouncement] = useState("")
   const [bulkPending, startBulkTransition] = useTransition()
@@ -115,17 +111,6 @@ export function CrudTable<TRow extends CrudRow>({
     () => rows.filter((row) => effectiveSelected.has(row.id)),
     [rows, effectiveSelected]
   )
-
-  if (rows.length === 0) {
-    return (
-      emptyState ?? (
-        <EmptyState
-          title={`No ${entityPlural.toLowerCase()} found`}
-          description="Try clearing your search or status filters."
-        />
-      )
-    )
-  }
 
   const allSelected = effectiveSelected.size === rows.length && rows.length > 0
   const someSelected =
@@ -163,18 +148,18 @@ export function CrudTable<TRow extends CrudRow>({
   function runBulk(transition: BulkTransition, successMessage: string) {
     if (!bulkAction || selectedRows.length === 0) return
     const ids = selectedRows.map((row) => row.id)
+    const restorableIds =
+      transition === "ARCHIVE"
+        ? selectedRows
+            .filter((row) => row.status !== "ARCHIVED")
+            .map((row) => row.id)
+        : []
     startBulkTransition(async () => {
       const result = await bulkAction({ ids, transition })
       if (result.ok) {
         setSelectedIds(new Set())
         setAnnouncement(successMessage)
         router.refresh()
-        const restorableIds =
-          transition === "ARCHIVE"
-            ? selectedRows
-                .filter((row) => row.status !== "ARCHIVED")
-                .map((row) => row.id)
-            : []
         setNotice({
           kind: "success",
           title: successMessage,
@@ -217,212 +202,237 @@ export function CrudTable<TRow extends CrudRow>({
         {announcement}
       </span>
 
-      <div className="overflow-hidden rounded-3xl border bg-card">
-        <Table containerClassName="max-w-full">
-          <TableHeader>
-            <TableRow>
-              {selectable ? (
-                <TableHead scope="col" className="w-12 ps-4">
-                  <Checkbox
-                    checked={allSelected}
-                    indeterminate={someSelected}
-                    onCheckedChange={(checked) => toggleAll(checked === true)}
-                    aria-label={`Select all ${entityPlural.toLowerCase()} on this page`}
-                  />
-                </TableHead>
-              ) : null}
-              {columns.map((column) =>
-                column.sortKey ? (
-                  <SortableHeader
-                    key={column.key}
-                    label={column.label}
-                    sortKey={column.sortKey}
-                    basePath={basePath}
-                    query={query}
-                    className={column.headerClassName}
-                  />
-                ) : (
-                  <TableHead
-                    key={column.key}
-                    scope="col"
-                    className={column.headerClassName}
-                  >
-                    {column.label}
-                  </TableHead>
-                )
-              )}
-              {showStatusColumn ? (
-                <TableHead scope="col">Status</TableHead>
-              ) : null}
-              <TableHead
-                scope="col"
-                className="sticky end-0 z-[2] w-14 bg-card text-end"
-              >
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => {
-              const title = getRowTitle(row)
-              const selected = effectiveSelected.has(row.id)
-              return (
-                <TableRow
-                  key={row.id}
-                  data-state={selected ? "selected" : undefined}
-                >
+      {rows.length === 0 ? (
+        (emptyState ?? (
+          <EmptyState
+            title={`No ${entityPlural.toLowerCase()} found`}
+            description="Try clearing your search or status filters."
+          />
+        ))
+      ) : (
+        <>
+          <div className="overflow-hidden rounded-3xl border bg-card">
+            <Table containerClassName="max-w-full">
+              <TableHeader>
+                <TableRow>
                   {selectable ? (
-                    <TableCell className="w-12 ps-4">
+                    <TableHead scope="col" className="w-12 ps-4">
                       <Checkbox
-                        checked={selected}
+                        checked={allSelected}
+                        indeterminate={someSelected}
                         onCheckedChange={(checked) =>
-                          toggleRow(row.id, checked === true)
+                          toggleAll(checked === true)
                         }
-                        aria-label={`Select ${title}`}
+                        aria-label={`Select all ${entityPlural.toLowerCase()} on this page`}
                       />
-                    </TableCell>
+                    </TableHead>
                   ) : null}
-                  {columns.map((column) => (
-                    <TableCell key={column.key} className={column.className}>
-                      {column.cell(row)}
-                    </TableCell>
-                  ))}
+                  {columns.map((column) =>
+                    column.sortKey ? (
+                      <SortableHeader
+                        key={column.key}
+                        label={column.label}
+                        sortKey={column.sortKey}
+                        basePath={basePath}
+                        query={query}
+                        className={column.headerClassName}
+                      />
+                    ) : (
+                      <TableHead
+                        key={column.key}
+                        scope="col"
+                        className={column.headerClassName}
+                      >
+                        {column.label}
+                      </TableHead>
+                    )
+                  )}
                   {showStatusColumn ? (
-                    <TableCell>
-                      <StatusBadge status={row.status} />
-                    </TableCell>
+                    <TableHead scope="col">Status</TableHead>
                   ) : null}
-                  <TableCell className="sticky end-0 z-[1] w-14 bg-card text-end shadow-[-8px_0_12px_-8px_var(--color-border)] after:pointer-events-none after:absolute after:inset-0 group-hover/row:after:bg-muted/40 group-data-[state=selected]/row:after:bg-primary-soft/50">
-                    <RowActions
-                      id={row.id}
-                      title={title}
-                      status={row.status}
-                      entityLabel={entityLabel}
-                      editHref={`${basePath}/${row.id}/edit`}
-                      publicHref={getPublicHref?.(row)}
-                      transitionAction={transitionAction}
-                      onRequestHardDelete={() =>
-                        setDeleteTarget({ id: row.id, title })
-                      }
-                      onFailure={setFailure}
-                      onAnnounce={setAnnouncement}
-                      onSuccess={setNotice}
-                    />
-                  </TableCell>
+                  <TableHead
+                    scope="col"
+                    className="sticky end-0 z-[2] w-14 bg-card text-end"
+                  >
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
                 </TableRow>
-              )
-            })}
-          </TableBody>
-        </Table>
-      </div>
+              </TableHeader>
+              <TableBody>
+                {rows.map((row) => {
+                  const title = getRowTitle(row)
+                  const selected = effectiveSelected.has(row.id)
+                  return (
+                    <TableRow
+                      key={row.id}
+                      data-state={selected ? "selected" : undefined}
+                    >
+                      {selectable ? (
+                        <TableCell className="w-12 ps-4">
+                          <Checkbox
+                            checked={selected}
+                            onCheckedChange={(checked) =>
+                              toggleRow(row.id, checked === true)
+                            }
+                            aria-label={`Select ${title}`}
+                          />
+                        </TableCell>
+                      ) : null}
+                      {columns.map((column) => (
+                        <TableCell
+                          key={column.key}
+                          className={column.className}
+                        >
+                          {column.cell(row)}
+                        </TableCell>
+                      ))}
+                      {showStatusColumn ? (
+                        <TableCell>
+                          <StatusBadge status={row.status} />
+                        </TableCell>
+                      ) : null}
+                      <TableCell className="sticky end-0 z-[1] w-14 bg-card text-end shadow-[-8px_0_12px_-8px_var(--color-border)] after:pointer-events-none after:absolute after:inset-0 group-hover/row:after:bg-muted/40 group-data-[state=selected]/row:after:bg-primary-soft/50">
+                        <RowActions
+                          id={row.id}
+                          title={title}
+                          status={row.status}
+                          entityLabel={entityLabel}
+                          editHref={`${basePath}/${row.id}/edit`}
+                          publicHref={getPublicHref?.(row)}
+                          transitionAction={transitionAction}
+                          onRequestHardDelete={() =>
+                            setDeleteTarget({ id: row.id, title })
+                          }
+                          onFailure={setFailure}
+                          onAnnounce={setAnnouncement}
+                          onSuccess={setNotice}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
 
-      {selectable && bulkAction && selectedRows.length > 0 ? (
-        <div
-          role="region"
-          aria-label="Bulk actions"
-          className="sticky bottom-4 z-20 flex flex-col gap-3 rounded-2xl border bg-popover/95 p-3 shadow-2xl backdrop-blur sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex items-center gap-2 ps-1 text-sm">
-            <span className="inline-flex size-6 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary-strong tabular-nums">
-              {selectedRows.length}
-            </span>
-            <span className="font-medium">
-              {selectedRows.length === 1
-                ? entityLabel.toLowerCase()
-                : entityPlural.toLowerCase()}{" "}
-              selected
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {bulkPending ? (
-              <Loader2Icon
-                className="size-4 motion-safe:animate-spin"
-                aria-hidden="true"
-              />
-            ) : null}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!canPublish || bulkPending}
-              title={
-                hasArchivedSelection
-                  ? "Restore archived items before publishing"
-                  : undefined
-              }
-              onClick={() =>
-                runBulk("PUBLISH", `Published ${selectedRows.length} item(s).`)
-              }
-              className="cursor-pointer rounded-full"
+          {selectable && bulkAction && selectedRows.length > 0 ? (
+            <div
+              role="region"
+              aria-label="Bulk actions"
+              className="sticky bottom-4 z-20 flex flex-col gap-3 rounded-2xl border bg-popover/95 p-3 shadow-2xl backdrop-blur sm:flex-row sm:items-center sm:justify-between"
             >
-              <GlobeIcon data-icon="inline-start" aria-hidden="true" />
-              Publish
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!canDraft || bulkPending}
-              title={
-                hasArchivedSelection
-                  ? "Restore archived items before moving to draft"
-                  : undefined
-              }
-              onClick={() =>
-                runBulk(
-                  "DRAFT",
-                  `Moved ${selectedRows.length} item(s) to draft.`
-                )
-              }
-              className="cursor-pointer rounded-full"
-            >
-              <FilePenLineIcon data-icon="inline-start" aria-hidden="true" />
-              Move to draft
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!canArchive || bulkPending}
-              onClick={() =>
-                runBulk("ARCHIVE", `Archived ${selectedRows.length} item(s).`)
-              }
-              className="cursor-pointer rounded-full"
-            >
-              <ArchiveIcon data-icon="inline-start" aria-hidden="true" />
-              Archive
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!canRestore || bulkPending}
-              onClick={() =>
-                runBulk(
-                  "RESTORE",
-                  `Restored ${selectedRows.length} item(s) to drafts.`
-                )
-              }
-              className="cursor-pointer rounded-full"
-            >
-              <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
-              Restore
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={bulkPending}
-              onClick={() => setSelectedIds(new Set())}
-              className="cursor-pointer rounded-full"
-            >
-              <XIcon data-icon="inline-start" aria-hidden="true" />
-              Clear
-              <span className="sr-only"> selection</span>
-            </Button>
-          </div>
-        </div>
-      ) : null}
+              <div className="flex items-center gap-2 ps-1 text-sm">
+                <span className="inline-flex size-6 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary-strong tabular-nums">
+                  {selectedRows.length}
+                </span>
+                <span className="font-medium">
+                  {selectedRows.length === 1
+                    ? entityLabel.toLowerCase()
+                    : entityPlural.toLowerCase()}{" "}
+                  selected
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {bulkPending ? (
+                  <Loader2Icon
+                    className="size-4 motion-safe:animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!canPublish || bulkPending}
+                  title={
+                    hasArchivedSelection
+                      ? "Restore archived items before publishing"
+                      : undefined
+                  }
+                  onClick={() =>
+                    runBulk(
+                      "PUBLISH",
+                      `Published ${selectedRows.length} item(s).`
+                    )
+                  }
+                  className="cursor-pointer rounded-full"
+                >
+                  <GlobeIcon data-icon="inline-start" aria-hidden="true" />
+                  Publish
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!canDraft || bulkPending}
+                  title={
+                    hasArchivedSelection
+                      ? "Restore archived items before moving to draft"
+                      : undefined
+                  }
+                  onClick={() =>
+                    runBulk(
+                      "DRAFT",
+                      `Moved ${selectedRows.length} item(s) to draft.`
+                    )
+                  }
+                  className="cursor-pointer rounded-full"
+                >
+                  <FilePenLineIcon
+                    data-icon="inline-start"
+                    aria-hidden="true"
+                  />
+                  Move to draft
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!canArchive || bulkPending}
+                  onClick={() =>
+                    runBulk(
+                      "ARCHIVE",
+                      `Archived ${selectedRows.length} item(s).`
+                    )
+                  }
+                  className="cursor-pointer rounded-full"
+                >
+                  <ArchiveIcon data-icon="inline-start" aria-hidden="true" />
+                  Archive
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!canRestore || bulkPending}
+                  onClick={() =>
+                    runBulk(
+                      "RESTORE",
+                      `Restored ${selectedRows.length} item(s) to drafts.`
+                    )
+                  }
+                  className="cursor-pointer rounded-full"
+                >
+                  <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
+                  Restore
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={bulkPending}
+                  onClick={() => setSelectedIds(new Set())}
+                  className="cursor-pointer rounded-full"
+                >
+                  <XIcon data-icon="inline-start" aria-hidden="true" />
+                  Clear
+                  <span className="sr-only"> selection</span>
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </>
+      )}
 
       <HardDeleteDialog
         id={deleteTarget?.id ?? ""}
@@ -433,8 +443,7 @@ export function CrudTable<TRow extends CrudRow>({
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null)
         }}
-        onDeleted={() => {
-          const deletedTitle = deleteTarget?.title
+        onDeleted={(deletedTitle) => {
           setDeleteTarget(null)
           if (deletedTitle) {
             setNotice({
@@ -444,8 +453,6 @@ export function CrudTable<TRow extends CrudRow>({
           }
         }}
       />
-
-      <MutationNotice notice={notice} onDismiss={dismissNotice} />
     </div>
   )
 }

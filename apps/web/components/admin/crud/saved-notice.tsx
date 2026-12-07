@@ -1,9 +1,9 @@
 "use client"
 
-import { useCallback, useState } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useRef } from "react"
+import { usePathname, useSearchParams } from "next/navigation"
 
-import { MutationNotice, type MutationNoticeState } from "./mutation-feedback"
+import { useAdminNotice } from "./notice-provider"
 
 const SAVED_MESSAGES = {
   created: {
@@ -23,41 +23,37 @@ const SAVED_MESSAGES = {
 
 export type SavedFlag = keyof typeof SAVED_MESSAGES
 
-/** Post-redirect confirmation for `?saved=created|updated|published`. */
+/** Emits a workspace toast for `?saved=created|updated|published` once, then cleans the URL. */
 export function SavedNotice({ entityLabel }: { entityLabel: string }) {
-  const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const pushNotice = useAdminNotice()
+  const handledRef = useRef<string | null>(null)
   const saved = searchParams.get("saved")
-  const [dismissedKey, setDismissedKey] = useState<string | null>(null)
 
-  const clearFlag = useCallback(() => {
+  useEffect(() => {
+    if (!saved || handledRef.current === saved) return
+    handledRef.current = saved
+    const message =
+      saved in SAVED_MESSAGES ? SAVED_MESSAGES[saved as SavedFlag] : undefined
+    if (!message) return
+
+    pushNotice({
+      kind: "success",
+      title: `${entityLabel}: ${message.title}`,
+      description: message.description,
+    })
+
+    // Strip the one-shot flag without an extra RSC fetch (Next syncs useSearchParams).
     const params = new URLSearchParams(searchParams.toString())
     params.delete("saved")
     const query = params.toString()
-    router.replace(query ? `${pathname}?${query}` : pathname, {
-      scroll: false,
-    })
-  }, [router, pathname, searchParams])
+    window.history.replaceState(
+      window.history.state,
+      "",
+      query ? `${pathname}?${query}` : pathname
+    )
+  }, [saved, entityLabel, pushNotice, pathname, searchParams])
 
-  const base =
-    saved && saved in SAVED_MESSAGES ? SAVED_MESSAGES[saved as SavedFlag] : null
-  const notice: MutationNoticeState | null =
-    base && dismissedKey !== saved
-      ? {
-          kind: "success",
-          title: `${entityLabel}: ${base.title}`,
-          description: base.description,
-        }
-      : null
-
-  return (
-    <MutationNotice
-      notice={notice}
-      onDismiss={() => {
-        setDismissedKey(saved)
-        clearFlag()
-      }}
-    />
-  )
+  return null
 }

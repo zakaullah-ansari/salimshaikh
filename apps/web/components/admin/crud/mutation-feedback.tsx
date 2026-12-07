@@ -108,10 +108,15 @@ export function MutationNotice({
               variant="outline"
               disabled={actionPending}
               onClick={() => {
-                startAction(async () => {
-                  await notice.action?.onAction()
-                  onDismiss()
-                })
+                const run = notice.action?.onAction
+                // Dismiss FIRST: `onAction` sets a follow-up Restored/error notice;
+                // dismissing after `await` would batch-erase that new notice.
+                onDismiss()
+                if (run) {
+                  startAction(async () => {
+                    await run()
+                  })
+                }
               }}
               className="cursor-pointer rounded-full"
             >
