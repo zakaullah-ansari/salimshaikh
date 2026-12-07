@@ -30,6 +30,7 @@ import { ArchiveIcon } from "lucide-react"
 
 import { FormField, SlugField, describedByIds } from "./form-primitives"
 import { useCrudForm } from "./form-shell"
+import { MediaReferenceField } from "./media-reference-field"
 
 /** Formats a Date / ISO string into `YYYY-MM-DD` for `<input type="date">` (UTC). */
 export function toDateInputValue(
@@ -345,7 +346,7 @@ export function BoundSlugField({
   )
 }
 
-/** Hidden optional Media FK (`""` on create so Step 8 media picker can take over). */
+/** Optional visual Media Library slot for content modules (cover / certificate). */
 export function OptionalMediaInput({
   name,
   value,
@@ -353,5 +354,17 @@ export function OptionalMediaInput({
   name: "coverMediaId" | "mediaId"
   value?: string | null
 }) {
-  return <input type="hidden" name={name} value={value ?? ""} />
+  const isCover = name === "coverMediaId"
+  return (
+    <MediaReferenceField
+      name={name}
+      label={isCover ? "Cover image" : "Certificate image or PDF"}
+      kindLabel={
+        isCover
+          ? "JPG, PNG, WebP, or AVIF image"
+          : "JPG, PNG, WebP, AVIF image, or PDF"
+      }
+      defaultValue={value}
+    />
+  )
 }

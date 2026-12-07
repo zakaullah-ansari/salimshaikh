@@ -85,6 +85,21 @@ migration commands require real Neon credentials.
   `articles.cover_media_id`, `blogs.cover_media_id`, and
   `certifications.media_id` use `onDelete: Restrict` with explicit FK indexes so
   in-use media cannot be deleted.
+- **Verified media uploads (Step 8):** `@workspace/services` issues a 10-minute
+  HMAC grant + local AWS SigV4 presigned PUT (`uploads/YYYY/<uuid>.<ext>`, ≤ 5 MB;
+  images ≤ 40 MP with required alt text). `confirmMediaUpload` re-verifies actor,
+  expiry, stored `Content-Length` / `Content-Type`, and leading magic bytes
+  before inserting `Media` (idempotent by unique `key`). Unconfirmed R2 objects
+  are never referenced; configure an R2 lifecycle rule for abandoned `uploads/`.
+- **Media trash & permanent delete:** moving to trash sets `deleted_at` only when
+  zero live or soft-deleted owners reference the file. Permanent delete requires
+  trash + exact filename + zero references, deletes the DB row first (FK
+  `Restrict` stays authoritative), then deletes the R2 object best-effort so a
+  live DB row can never point at an already-deleted object.
+- **R2 endpoint:** defaults to path-style
+  `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com/<R2_BUCKET>/<key>`; optional
+  `R2_ENDPOINT` overrides the S3 base URL (HTTPS off-loopback). CSP `img-src` /
+  `connect-src` are derived from `R2_PUBLIC_URL` / `R2_ENDPOINT` at build time.
 - **Sessions:** store only a SHA-256 token hash (`token_hash` unique), never the
   raw cookie; indexed on `admin_id`, `expires_at`, and `idle_expires_at`.
   `rotated_from_id` is a plain column (not an FK) so rotated-out session rows can

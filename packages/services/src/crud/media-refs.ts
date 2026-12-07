@@ -1,4 +1,5 @@
 import {
+  ALLOWED_UPLOAD_MIMES,
   IMAGE_MIME_TYPES,
   RESUME_MIME_TYPE,
   type AllowedUploadMime,
@@ -36,7 +37,7 @@ function acceptsMime(kind: MediaRefKind, mime: string): boolean {
     return (IMAGE_MIME_TYPES as readonly string[]).includes(mime)
   }
   if (kind === "resume") return mime === RESUME_MIME_TYPE
-  return (IMAGE_MIME_TYPES as readonly AllowedUploadMime[]).includes(
+  return (ALLOWED_UPLOAD_MIMES as readonly AllowedUploadMime[]).includes(
     mime as AllowedUploadMime
   )
 }
@@ -44,7 +45,7 @@ function acceptsMime(kind: MediaRefKind, mime: string): boolean {
 function kindMessage(kind: MediaRefKind): string {
   if (kind === "image") return "Choose a JPG, PNG, WebP, or AVIF image."
   if (kind === "resume") return "Choose a PDF file from the media library."
-  return "Choose a supported media file."
+  return "Choose a supported image or PDF file."
 }
 
 /**

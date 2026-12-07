@@ -177,7 +177,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     group: "System",
     icon: Images,
     step: 8,
-    implemented: false,
+    implemented: true,
   },
   {
     slug: "audit",

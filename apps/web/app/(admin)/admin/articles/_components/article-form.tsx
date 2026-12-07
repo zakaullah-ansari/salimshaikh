@@ -73,7 +73,7 @@ export function ArticleForm({
 
       <FormSection
         title="Body & topics"
-        description="Markdown or plain text. Cover image selection arrives with the media library in Step 8."
+        description="Markdown or plain text. Choose an optional cover image above from the Media Library."
       >
         <TextareaField
           name="content"

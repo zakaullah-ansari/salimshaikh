@@ -317,3 +317,44 @@ export {
   getSettingsForAdmin,
   saveSettings,
 } from "./src/content/settings-service"
+export type {
+  ObjectInspection,
+  ObjectStoragePort,
+  PresignedPut,
+} from "./src/media/storage-port"
+export { signUploadGrant, verifyUploadGrant } from "./src/media/upload-grant"
+export type { GrantVerification } from "./src/media/upload-grant"
+export {
+  EMPTY_PAYLOAD_SHA256,
+  amzTimestamp,
+  canonicalQueryFromEntries,
+  presignS3PutUrl,
+  sigv4Encode,
+  sigv4EncodePath,
+  sigv4Sha256Hex,
+  signS3Request,
+} from "./src/media/sigv4"
+export type { SigV4Credentials, SignedRequest } from "./src/media/sigv4"
+export {
+  MEDIA_ENTITY,
+  UPLOAD_GRANT_TTL_SECONDS,
+  buildPublicMediaUrl,
+  buildUploadKey,
+  confirmMediaUpload,
+  findMediaReferences,
+  getMediaSummaryForAdmin,
+  listAdminMedia,
+  listMediaForPicker,
+  permanentlyDeleteMedia,
+  presignMediaUpload,
+  restoreMedia,
+  trashMedia,
+  updateMediaMetadata,
+} from "./src/media/media-service"
+export type {
+  AdminMediaListResult,
+  MediaCounts,
+  MediaDbClient,
+  MediaStorageDeps,
+  PermanentMediaDeleteOutcome,
+} from "./src/media/media-service"

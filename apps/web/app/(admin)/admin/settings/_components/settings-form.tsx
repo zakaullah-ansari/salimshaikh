@@ -317,8 +317,8 @@ function SettingsFields({
           </CardDescription>
         </CardHeader>
         <CardContent className="text-xs text-muted-foreground">
-          Open Graph image picker, alt-text editing, and uploads ship with the
-          Media Library in Step 8.
+          Recommended Open Graph image size is 1200×630. Alt text is managed on
+          the media record in the Media Library.
         </CardContent>
       </Card>
     </>

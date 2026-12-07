@@ -221,7 +221,7 @@ export function ProfileForm({
 
       <FormSection
         title="Portrait & resume"
-        description="References to Media Library records. Image slots require an image; the resume slot requires a PDF."
+        description="Choose files from the Media Library. Portrait requires an image; the resume slot requires a PDF."
       >
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <MediaReferenceField

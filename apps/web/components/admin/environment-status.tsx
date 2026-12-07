@@ -5,6 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card"
+import { unconfiguredR2EnvKeys } from "@workspace/schemas"
 import { CheckCircle2, CircleAlert } from "lucide-react"
 
 export interface EnvGroupStatus {
@@ -40,6 +41,10 @@ export function getEnvironmentStatus(): EnvGroupStatus[] {
   ]
 
   return groups.map(({ label, keys }) => {
+    if (label === "Cloudflare R2 media") {
+      const missing = unconfiguredR2EnvKeys(env)
+      return { label, ready: missing.length === 0, missing }
+    }
     const missing = keys.filter((key) => {
       const value = env[key]?.trim()
       if (!value) return true
@@ -91,8 +96,10 @@ export function EnvironmentStatusCard({
                 </p>
                 <p className="mt-0.5 text-xs break-words text-muted-foreground">
                   {group.ready
-                    ? "Configured"
-                    : `Missing: ${group.missing.join(", ")}`}
+                    ? group.label === "Cloudflare R2 media"
+                      ? "Configured (R2_ENDPOINT optional)"
+                      : "Configured"
+                    : `Missing or invalid: ${group.missing.join(", ")}`}
                 </p>
               </div>
             </li>

@@ -74,7 +74,7 @@ export function CertificationForm({
 
       <FormSection
         title="Credential verification"
-        description="Optional public verification details. Certificate file upload arrives with the media library in Step 8."
+        description="Optional public verification details and a certificate image or PDF from the Media Library."
       >
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField

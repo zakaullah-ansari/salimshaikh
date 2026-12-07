@@ -44,3 +44,6 @@ export {
 export type { Logger } from "./logger"
 export type { ActionContext } from "./request-context"
 export type { AuthContextOptions } from "./auth-context"
+export { buildR2ObjectUrl, createR2Storage } from "./r2-storage"
+export type { R2StorageOptions } from "./r2-storage"
+export { getMediaStorageDeps } from "./media-runtime"

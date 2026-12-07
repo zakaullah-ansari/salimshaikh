@@ -11,9 +11,14 @@ export * from "./media"
 export {
   EnvValidationError,
   getServerEnv,
+  R2_ENV_KEYS,
+  missingR2EnvKeys,
+  parseR2Env,
   parseServerEnv,
   publicEnvSchema,
+  r2EnvSchema,
   resetServerEnvCache,
   serverEnvSchema,
+  unconfiguredR2EnvKeys,
 } from "./env"
-export type { PublicEnv, ServerEnv } from "./env"
+export type { PublicEnv, R2Env, ServerEnv } from "./env"
