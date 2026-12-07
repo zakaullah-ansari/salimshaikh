@@ -2,7 +2,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Badge } from "@workspace/ui/components/badge"
-import { Button } from "@workspace/ui/components/button"
+import { buttonVariants } from "@workspace/ui/components/button"
+import { cn } from "@workspace/ui/lib/utils"
 import {
   Card,
   CardContent,
@@ -63,14 +64,15 @@ export default async function QueuedModulePage({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button
-            nativeButton={false}
-            render={<Link href="/admin" />}
-            variant="outline"
-            className="rounded-full"
+          <Link
+            href="/admin"
+            className={cn(
+              buttonVariants({ variant: "outline" }),
+              "w-fit rounded-full"
+            )}
           >
             Back to overview
-          </Button>
+          </Link>
         </CardContent>
       </Card>
     </div>

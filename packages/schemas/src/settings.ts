@@ -10,7 +10,7 @@ const settingsFields = {
     .trim()
     .min(1, "SEO description is required")
     .max(320),
-  ogImageMediaId: uuidSchema.optional().nullable().default(null),
+  ogImageMediaId: optionalString(uuidSchema).nullable().default(null),
   siteUrl: z.url("Enter a valid site URL"),
   analyticsId: optionalString(z.string().trim().max(80))
     .nullable()

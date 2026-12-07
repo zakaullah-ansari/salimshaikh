@@ -2,6 +2,7 @@ import { z } from "zod"
 import {
   optionalEmailSchema,
   optionalHttpsUrlSchema,
+  optionalString,
   orderSchema,
   statusSchema,
   uuidSchema,
@@ -84,8 +85,8 @@ const profileFields = {
     .nullable()
     .default(null),
   email: optionalEmailSchema.nullable().default(null),
-  avatarMediaId: uuidSchema.optional().nullable().default(null),
-  resumeMediaId: uuidSchema.optional().nullable().default(null),
+  avatarMediaId: optionalString(uuidSchema).nullable().default(null),
+  resumeMediaId: optionalString(uuidSchema).nullable().default(null),
   socials: z.array(socialLinkSchema).max(20).default([]),
   almaMaters: z.array(almaMaterSchema).max(20).default([]),
   affiliationStrip: z.array(affiliationMarkSchema).max(30).default([]),

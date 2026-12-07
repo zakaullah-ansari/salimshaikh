@@ -131,3 +131,163 @@ export type {
   PublicationLifecycleRepo,
   PublicationStatusCounts,
 } from "./src/content/publication-service"
+
+export { defineContentModule } from "./src/crud/define-module"
+export type {
+  ContentModule,
+  ContentModuleDefinition,
+} from "./src/crud/define-module"
+
+export {
+  SPECIALIZATION_ENTITY,
+  SPECIALIZATION_LIST_QUERY_OPTIONS,
+  countSpecializationsByStatus,
+  createSpecialization,
+  createSpecializationRepository,
+  createSpecializationStore,
+  getSpecializationForAdmin,
+  listAdminSpecializations,
+  listPublicSpecializations,
+  updateSpecialization,
+} from "./src/content/specialization-service"
+export type {
+  AdminSpecializationsListResult,
+  SpecializationLifecycleRepo,
+  SpecializationStatusCounts,
+} from "./src/content/specialization-service"
+export {
+  ARTICLE_ENTITY,
+  ARTICLE_LIST_QUERY_OPTIONS,
+  countArticlesByStatus,
+  createArticle,
+  createArticleRepository,
+  createArticleStore,
+  getArticleForAdmin,
+  listAdminArticles,
+  listPublicArticles,
+  updateArticle,
+} from "./src/content/article-service"
+export type {
+  AdminArticlesListResult,
+  ArticleLifecycleRepo,
+  ArticleStatusCounts,
+} from "./src/content/article-service"
+export {
+  ACHIEVEMENT_ENTITY,
+  ACHIEVEMENT_LIST_QUERY_OPTIONS,
+  countAchievementsByStatus,
+  createAchievement,
+  createAchievementRepository,
+  createAchievementStore,
+  getAchievementForAdmin,
+  listAdminAchievements,
+  listPublicAchievements,
+  updateAchievement,
+} from "./src/content/achievement-service"
+export type {
+  AdminAchievementsListResult,
+  AchievementLifecycleRepo,
+  AchievementStatusCounts,
+} from "./src/content/achievement-service"
+export {
+  BLOG_ENTITY,
+  BLOG_LIST_QUERY_OPTIONS,
+  countBlogsByStatus,
+  createBlog,
+  createBlogRepository,
+  createBlogStore,
+  getBlogForAdmin,
+  listAdminBlogs,
+  listPublicBlogs,
+  updateBlog,
+} from "./src/content/blog-service"
+export type {
+  AdminBlogsListResult,
+  BlogLifecycleRepo,
+  BlogStatusCounts,
+} from "./src/content/blog-service"
+export {
+  CERTIFICATION_ENTITY,
+  CERTIFICATION_LIST_QUERY_OPTIONS,
+  countCertificationsByStatus,
+  createCertification,
+  createCertificationRepository,
+  createCertificationStore,
+  getCertificationForAdmin,
+  listAdminCertifications,
+  listPublicCertifications,
+  updateCertification,
+} from "./src/content/certification-service"
+export type {
+  AdminCertificationsListResult,
+  CertificationLifecycleRepo,
+  CertificationStatusCounts,
+} from "./src/content/certification-service"
+export {
+  TEACHING_ENTITY,
+  TEACHING_LIST_QUERY_OPTIONS,
+  countTeachingByStatus,
+  createTeaching,
+  createTeachingRepository,
+  createTeachingStore,
+  getTeachingForAdmin,
+  listAdminTeaching,
+  listPublicTeaching,
+  updateTeaching,
+} from "./src/content/teaching-service"
+export type {
+  AdminTeachingListResult,
+  TeachingLifecycleRepo,
+  TeachingStatusCounts,
+} from "./src/content/teaching-service"
+export {
+  EDUCATION_ENTITY,
+  EDUCATION_LIST_QUERY_OPTIONS,
+  countEducationByStatus,
+  createEducation,
+  createEducationRepository,
+  createEducationStore,
+  getEducationForAdmin,
+  listAdminEducation,
+  listPublicEducation,
+  updateEducation,
+} from "./src/content/education-service"
+export type {
+  AdminEducationListResult,
+  EducationLifecycleRepo,
+  EducationStatusCounts,
+} from "./src/content/education-service"
+export {
+  EXPERIENCE_ENTITY,
+  EXPERIENCE_LIST_QUERY_OPTIONS,
+  countExperiencesByStatus,
+  createExperience,
+  createExperienceRepository,
+  createExperienceStore,
+  getExperienceForAdmin,
+  listAdminExperiences,
+  listPublicExperiences,
+  updateExperience,
+} from "./src/content/experience-service"
+export type {
+  AdminExperiencesListResult,
+  ExperienceLifecycleRepo,
+  ExperienceStatusCounts,
+} from "./src/content/experience-service"
+export {
+  FAQ_ENTITY,
+  FAQ_LIST_QUERY_OPTIONS,
+  countFaqsByStatus,
+  createFaq,
+  createFaqRepository,
+  createFaqStore,
+  getFaqForAdmin,
+  listAdminFaqs,
+  listPublicFaqs,
+  updateFaq,
+} from "./src/content/faq-service"
+export type {
+  AdminFaqsListResult,
+  FaqLifecycleRepo,
+  FaqStatusCounts,
+} from "./src/content/faq-service"

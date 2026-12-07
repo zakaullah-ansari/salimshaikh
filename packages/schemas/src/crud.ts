@@ -133,7 +133,12 @@ export function parseListSearchParams(
   const sortBy =
     rawSort && options.allowedSorts.includes(rawSort) ? rawSort : defaultSort
 
-  const dirParsed = sortDirectionSchema.safeParse(firstParam(params.dir))
+  // Validate the raw param without `sortDirectionSchema`'s `.default("desc")`,
+  // which would otherwise turn an omitted `?dir=` into "desc" and silently
+  // override `options.defaultDir` (e.g. "asc" for manual `order` lists).
+  const dirParsed = z
+    .enum(["asc", "desc"])
+    .safeParse(firstParam(params.dir)?.trim())
   const sortDir = dirParsed.success
     ? dirParsed.data
     : (options.defaultDir ?? "desc")

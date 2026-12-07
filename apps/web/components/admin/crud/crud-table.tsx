@@ -217,7 +217,7 @@ export function CrudTable<TRow extends CrudRow>({
         {announcement}
       </span>
 
-      <div className="overflow-hidden rounded-3xl border bg-card/60">
+      <div className="overflow-hidden rounded-3xl border bg-card">
         <Table containerClassName="max-w-full">
           <TableHeader>
             <TableRow>

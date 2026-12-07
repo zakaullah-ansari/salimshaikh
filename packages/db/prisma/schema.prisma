@@ -233,6 +233,7 @@ model Publication {
   deletedAt   DateTime?       @map("deleted_at")
 
   @@index([status, deletedAt, year])
+  @@index([deletedAt, year])
   @@index([type, status])
   @@map("publications")
 }
@@ -256,6 +257,7 @@ model Specialization {
   deletedAt   DateTime? @map("deleted_at")
 
   @@index([status, deletedAt, order])
+  @@index([deletedAt, order])
   @@map("specializations")
 }
 
@@ -280,6 +282,7 @@ model Article {
 
   @@index([coverMediaId])
   @@index([status, deletedAt, publishedAt])
+  @@index([deletedAt, publishedAt])
   @@map("articles")
 }
 
@@ -297,6 +300,7 @@ model Achievement {
   deletedAt   DateTime? @map("deleted_at")
 
   @@index([status, deletedAt, order])
+  @@index([deletedAt, order])
   @@map("achievements")
 }
 
@@ -320,6 +324,7 @@ model Blog {
 
   @@index([coverMediaId])
   @@index([status, deletedAt, publishedAt])
+  @@index([deletedAt, publishedAt])
   @@map("blogs")
 }
 
@@ -343,6 +348,7 @@ model Certification {
 
   @@index([mediaId])
   @@index([status, deletedAt, order])
+  @@index([deletedAt, order])
   @@map("certifications")
 }
 
@@ -360,6 +366,7 @@ model Teaching {
   deletedAt   DateTime?     @map("deleted_at")
 
   @@index([status, deletedAt, order])
+  @@index([deletedAt, order])
   @@index([level, status])
   @@map("teaching")
 }
@@ -380,6 +387,7 @@ model Education {
   deletedAt   DateTime? @map("deleted_at")
 
   @@index([status, deletedAt, order])
+  @@index([deletedAt, order])
   @@map("education")
 }
 
@@ -402,6 +410,7 @@ model Experience {
   deletedAt      DateTime? @map("deleted_at")
 
   @@index([status, deletedAt, order])
+  @@index([deletedAt, order])
   @@map("experience")
 }
 
@@ -416,5 +425,6 @@ model Faq {
   deletedAt DateTime? @map("deleted_at")
 
   @@index([status, deletedAt, order])
+  @@index([deletedAt, order])
   @@map("faqs")
 }

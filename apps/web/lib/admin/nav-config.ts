@@ -87,7 +87,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     group: "Content",
     icon: FlaskConical,
     step: 6,
-    implemented: false,
+    implemented: true,
   },
   {
     slug: "articles",
@@ -97,7 +97,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     group: "Content",
     icon: FileText,
     step: 6,
-    implemented: false,
+    implemented: true,
   },
   {
     slug: "achievements",
@@ -107,7 +107,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     group: "Content",
     icon: Award,
     step: 6,
-    implemented: false,
+    implemented: true,
   },
   {
     slug: "blogs",
@@ -117,7 +117,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     group: "Content",
     icon: NotebookPen,
     step: 6,
-    implemented: false,
+    implemented: true,
   },
   {
     slug: "certifications",

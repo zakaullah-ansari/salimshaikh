@@ -72,6 +72,18 @@ describe("parseListSearchParams", () => {
     })
   })
 
+  it("honors defaultDir 'asc' when ?dir= is omitted or blank", () => {
+    for (const params of [{}, { dir: "" }, { sort: "order" }]) {
+      const parsed = parseListSearchParams(params, {
+        allowedSorts: SORTS,
+        defaultSort: "order",
+        defaultDir: "asc",
+      })
+      expect(parsed.sortBy).toBe("order")
+      expect(parsed.sortDir).toBe("asc")
+    }
+  })
+
   it("caps pageSize minimum at 10 and truncates search to 200 chars", () => {
     const parsed = parseListSearchParams(
       { pageSize: "1", q: "x".repeat(500), page: "99999999" },
