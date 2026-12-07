@@ -64,7 +64,7 @@ export function createContentActionHandlers<
   TDomain extends { id: string; status: Status },
 >(config: ContentActionHandlersConfig<TRow, TInput, TDomain>) {
   type FormState = ContentFormState<TDomain>
-  const basePaths = [config.basePath, "/admin"] as const
+  const basePaths = [config.basePath, "/admin", "/admin/audit"] as const
 
   async function createAction(
     _prev: FormState,

@@ -28,8 +28,8 @@ export async function generateMetadata({
 }
 
 /**
- * Interim route for modules scheduled in Steps 5–9. Static routes added in
- * later steps take precedence over this dynamic segment automatically.
+ * Fallback route: every Steps 5–9 module now has a static route (which takes
+ * precedence automatically), so implemented or unknown slugs return 404.
  */
 export default async function QueuedModulePage({
   params,

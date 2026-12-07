@@ -99,7 +99,15 @@ migration commands require real Neon credentials.
 - **R2 endpoint:** defaults to path-style
   `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com/<R2_BUCKET>/<key>`; optional
   `R2_ENDPOINT` overrides the S3 base URL (HTTPS off-loopback). CSP `img-src` /
-  `connect-src` are derived from `R2_PUBLIC_URL` / `R2_ENDPOINT` at build time.
+  `connect-src` are derived per request from valid `R2_PUBLIC_URL` / `R2_ENDPOINT`.
+- **Audit viewer (Step 9):** `/admin/audit` is read-only end to end (no update or
+  delete service/action exists). List rows carry only summary metadata (never
+  full snapshots, IPs, or user agents); full snapshots load per entry behind
+  `requireAdmin()` and are re-redacted on read. Tolerant `normalizeAuditDiff`
+  handles Prisma `JsonNull` sentinels and historical JSON without failing the
+  page, live titles/links are batch-resolved (soft-deleted content keeps its
+  `/edit` link, permanently deleted targets never link), and custom date filters
+  use exact `Asia/Kolkata` (+05:30) calendar bounds matching displayed timestamps.
 - **Sessions:** store only a SHA-256 token hash (`token_hash` unique), never the
   raw cookie; indexed on `admin_id`, `expires_at`, and `idle_expires_at`.
   `rotated_from_id` is a plain column (not an FK) so rotated-out session rows can

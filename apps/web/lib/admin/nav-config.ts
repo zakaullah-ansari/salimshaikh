@@ -28,7 +28,7 @@ export interface AdminNavItem {
   icon: LucideIcon
   /** Phase 6 step that delivers full CRUD for this module. */
   step: number
-  /** Flipped to true as each static route ships (Steps 5–9). */
+  /** True once the static admin route ships (Steps 5–9 all shipped). */
   implemented: boolean
 }
 
@@ -183,11 +183,12 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     slug: "audit",
     href: "/admin/audit",
     label: "Audit log",
-    description: "Append-only trail of sign-ins and content changes.",
+    description:
+      "Append-only trail of sign-ins, uploads, and redacted content changes.",
     group: "System",
     icon: ScrollText,
     step: 9,
-    implemented: false,
+    implemented: true,
   },
 ] as const
 

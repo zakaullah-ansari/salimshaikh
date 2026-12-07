@@ -6,6 +6,7 @@ export * from "./form-data"
 export * from "./profile"
 export * from "./settings"
 export * from "./auth"
+export * from "./audit"
 
 export * from "./media"
 export {

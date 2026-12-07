@@ -27,6 +27,7 @@ export default async function AdminDashboardPage() {
   const envGroups = getEnvironmentStatus()
   const modules = ADMIN_NAV_ITEMS.filter((item) => item.slug !== "overview")
   const readyCount = envGroups.filter((group) => group.ready).length
+  const allModulesReady = modules.every((item) => item.implemented)
 
   return (
     <div className="flex flex-col gap-6">
@@ -54,7 +55,9 @@ export default async function AdminDashboardPage() {
             Content & system modules
           </h2>
           <p className="text-sm text-muted-foreground">
-            Modules unlock in order across Phase 6 Steps 5–9.
+            {allModulesReady
+              ? `All ${modules.length} workspace, content, and system modules are ready.`
+              : "Modules unlock in order across Phase 6 Steps 5–9."}
           </p>
         </div>
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

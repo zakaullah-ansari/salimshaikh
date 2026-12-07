@@ -54,6 +54,25 @@ export {
   createPrismaAuditRepository,
   redactSensitive,
 } from "./src/audit/audit-service"
+export {
+  AUDIT_ENTITY_CATALOG,
+  getAuditEntityMeta,
+  getAuditLogEntryForAdmin,
+  listAuditLogs,
+} from "./src/audit/audit-query-service"
+export type {
+  AdminAuditListResult,
+  AuditActorOption,
+  AuditAffectedItem,
+  AuditDbClient,
+  AuditEntityKind,
+  AuditEntityMeta,
+  AuditEntityOption,
+  AuditEntryDetail,
+  AuditLogSummary,
+  AuditTarget,
+  AuditTargetState,
+} from "./src/audit/audit-query-service"
 export type {
   AuditRepository,
   AuditWriteInput,

@@ -33,7 +33,12 @@ export function createSingletonActionHandlers<
   TDomain extends { key: string; status: Status },
 >(config: SingletonActionHandlersConfig<TInput, TDomain>) {
   type FormState = ContentFormState<TDomain>
-  const revalidatePaths = [config.basePath, "/admin", "/"] as const
+  const revalidatePaths = [
+    config.basePath,
+    "/admin",
+    "/admin/audit",
+    "/",
+  ] as const
 
   async function saveAction(
     _prev: FormState,
