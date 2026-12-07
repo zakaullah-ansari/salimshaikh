@@ -31,6 +31,8 @@ export type {
   ContentActionHandlersConfig,
   ContentFormState,
 } from "./content-actions"
+export { createSingletonActionHandlers } from "./singleton-actions"
+export type { SingletonActionHandlersConfig } from "./singleton-actions"
 export { createLogger } from "./logger"
 export { createLoginRateLimiter } from "./rate-limit"
 export { getActionContext, safeAdminRedirect } from "./request-context"

@@ -67,6 +67,8 @@ export interface AdminMutationOptions<TInput, TData> {
   schema: InputParser<TInput>
   entity: string
   action: AuditAction | ((input: TInput) => AuditAction)
+  /** Overrides `action` from the mutation outcome (e.g. singleton CREATE vs UPDATE). */
+  resolveAction?: (data: TData, input: TInput) => AuditAction
   /** Invalidates `CACHE_TAGS[cacheModule]` + `public:home` via `updateTag`. */
   cacheModule?: AdminCacheModule
   /** Additional cache tags beyond `cacheModule`. */
@@ -126,9 +128,10 @@ export async function runAdminMutation<TInput, TData>(
       actorId: actor.id,
       actorEmail: actor.email,
       action:
-        typeof options.action === "function"
+        options.resolveAction?.(data, input) ??
+        (typeof options.action === "function"
           ? options.action(input)
-          : options.action,
+          : options.action),
       entity: options.entity,
       entityId: options.getEntityId?.(data, input) ?? null,
       diff,

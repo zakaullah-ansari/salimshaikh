@@ -70,6 +70,9 @@ const module = defineContentModule(getPrisma, (client) => client.blog, {
       select: { id: true },
     }),
   toData: toWriteData,
+  mediaRefs: (input) => [
+    { field: "coverMediaId", id: input.coverMediaId, kind: "image" },
+  ],
 })
 
 export function createBlogStore(

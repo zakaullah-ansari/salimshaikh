@@ -75,6 +75,9 @@ const module = defineContentModule(
     schema: certificationInputSchema,
     hasPublishedAt: false,
     toData: toWriteData,
+    mediaRefs: (input) => [
+      { field: "mediaId", id: input.mediaId, kind: "any" },
+    ],
   }
 )
 

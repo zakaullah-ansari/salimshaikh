@@ -57,7 +57,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     group: "Workspace",
     icon: UserRound,
     step: 7,
-    implemented: false,
+    implemented: true,
   },
   {
     slug: "settings",
@@ -67,7 +67,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     group: "Workspace",
     icon: Settings2,
     step: 7,
-    implemented: false,
+    implemented: true,
   },
   {
     slug: "publications",

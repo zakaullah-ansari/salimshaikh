@@ -291,3 +291,29 @@ export type {
   FaqLifecycleRepo,
   FaqStatusCounts,
 } from "./src/content/faq-service"
+export { createMediaRefValidator } from "./src/crud/media-refs"
+export type {
+  MediaLookupClient,
+  MediaLookupRow,
+  MediaRefCheck,
+  MediaRefKind,
+} from "./src/crud/media-refs"
+export { saveSingletonItem } from "./src/crud/singleton-service"
+export type {
+  SingletonDelegate,
+  SingletonRow,
+  SingletonSaveOutcome,
+  SingletonWriteConfig,
+} from "./src/crud/singleton-service"
+export {
+  PROFILE_ENTITY,
+  getProfileForAdmin,
+  getPublicProfile,
+  saveProfile,
+} from "./src/content/profile-service"
+export {
+  SETTINGS_ENTITY,
+  getPublicSettings,
+  getSettingsForAdmin,
+  saveSettings,
+} from "./src/content/settings-service"

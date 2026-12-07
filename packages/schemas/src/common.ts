@@ -119,18 +119,52 @@ export const bulkIdsInputSchema = z.strictObject({
 })
 export type BulkIdsInput = z.infer<typeof bulkIdsInputSchema>
 
-/** Formats a ZodError into UI field errors without requiring a direct zod dep. */
+/** `http:` / `https:` absolute URL only (rejects `javascript:`, `data:`, `ftp:`). */
+export const siteUrlSchema = z
+  .string()
+  .trim()
+  .url("Enter a valid site URL")
+  .refine((value) => /^https?:\/\//i.test(value), {
+    message: "Use an http:// or https:// URL",
+  })
+
+/**
+ * Optimistic-concurrency token for singleton forms: `""` means "not persisted
+ * yet", otherwise the exact `updatedAt` ISO timestamp loaded into the editor.
+ */
+export const singletonRevisionSchema = z
+  .string()
+  .trim()
+  .max(64)
+  .refine((value) => value === "" || !Number.isNaN(Date.parse(value)), {
+    message: "Invalid revision token. Reload and try again.",
+  })
+
+/**
+ * Formats a ZodError into exact dot-path field errors (`socials.0.href`,
+ * `title`) without requiring callers to depend on Zod directly.
+ * `z.flattenError` collapses array-item issues onto the parent key (`socials`),
+ * losing which row/field failed; walking `issues` preserves full paths and
+ * keeps root-level `.refine` / `.superRefine` errors under `_form`.
+ */
 export function flattenFieldErrors(
   error: unknown
 ): Record<string, string[]> | undefined {
   if (!(error instanceof z.ZodError)) return undefined
-  const flattened = z.flattenError(error)
-  const entries = Object.entries(flattened.fieldErrors).filter(
-    (entry): entry is [string, string[]] =>
-      Array.isArray(entry[1]) && entry[1].length > 0
-  )
-  if (entries.length === 0 && flattened.formErrors.length > 0) {
-    return { _form: flattened.formErrors }
+  const out: Record<string, string[]> = {}
+  for (const issue of error.issues) {
+    const rawKey = issue.path
+      .map((seg) => String(seg))
+      .filter(
+        (seg) =>
+          seg !== "" &&
+          seg !== "__proto__" &&
+          seg !== "constructor" &&
+          seg !== "prototype"
+      )
+      .join(".")
+    const key = issue.path.length === 0 ? "_form" : rawKey || "_form"
+    ;(out[key] ??= []).push(issue.message)
   }
-  return entries.length > 0 ? Object.fromEntries(entries) : undefined
+  return Object.keys(out).length > 0 ? out : undefined
 }

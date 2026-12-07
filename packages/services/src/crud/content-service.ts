@@ -16,6 +16,7 @@ import type {
   LifecycleRow,
   StatusTransitionRepo,
 } from "./lifecycle"
+import { createMediaRefValidator, type MediaRefCheck } from "./media-refs"
 import { paginateWindow, toPaginated } from "./pagination"
 import { mapPrismaWriteError } from "./prisma-errors"
 import type { ReorderEntry, ReorderRepo } from "./reorder"
@@ -92,6 +93,9 @@ export interface ContentStore<
   readonly delegate: PrismaContentDelegate<TRow>
   readonly activeOrderBy: Record<string, unknown>[]
   readonly findSlugOwner?: SlugOwnerLookup
+  readonly validateMediaRefs?: (
+    checks: readonly MediaRefCheck[]
+  ) => Promise<void>
   nextOrder(): Promise<number>
   createRow(data: Record<string, unknown>): Promise<TRow>
   /** Compare-and-swap update; throws CONFLICT if the row changed underneath. */
@@ -165,6 +169,7 @@ export function createPrismaContentStore<TRow extends ContentRow>(
     delegate,
     activeOrderBy,
     ...(options.findSlugOwner ? { findSlugOwner: options.findSlugOwner } : {}),
+    validateMediaRefs: createMediaRefValidator(db),
 
     findById(id) {
       return delegate.findFirst({ where: { id, deletedAt: null } })
@@ -358,6 +363,21 @@ export interface WriteContentConfig<
   mapRow: (row: TRow) => TDomain
   /** Extra Prisma fields derived from validated input (everything except status). */
   toData: (input: TInput) => Record<string, unknown>
+  /** Optional Media FKs to verify against non-deleted `Media` rows + MIME kind. */
+  mediaRefs?: (input: TInput) => MediaRefCheck[]
+}
+
+async function assertMediaRefsValid<
+  TRow extends ContentRow,
+  TInput extends { status: Status },
+>(
+  store: ContentStore<TRow>,
+  config: WriteContentConfig<TRow, TInput, unknown>,
+  input: TInput
+): Promise<void> {
+  if (config.mediaRefs && store.validateMediaRefs) {
+    await store.validateMediaRefs(config.mediaRefs(input))
+  }
 }
 
 const SLUG_CONFLICT_MESSAGE =
@@ -390,6 +410,7 @@ export async function createContentItem<
 ): Promise<TDomain> {
   assertAdmin(actor)
   const input = config.schema.parse(rawInput)
+  await assertMediaRefsValid(store, config, input)
   const slug = (input as { slug?: string }).slug
   await assertSlugAvailable(store, slug)
 
@@ -441,6 +462,8 @@ export async function updateContentItem<
       { fieldErrors: { status: ["Restore archived items first."] } }
     )
   }
+
+  await assertMediaRefsValid(store, config, input)
 
   const slug = (input as { slug?: string }).slug
   const existingSlug = (existing as { slug?: string }).slug

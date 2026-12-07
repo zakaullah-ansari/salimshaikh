@@ -6,6 +6,7 @@ import type {
   Status,
 } from "@workspace/schemas"
 import { assertAdmin } from "../errors"
+import type { MediaRefCheck } from "./media-refs"
 import { systemClock, type Clock } from "../ports"
 import {
   createContentItem,
@@ -37,6 +38,8 @@ export interface ContentModuleDefinition<
   mapRow: (row: TRow) => TDomain
   schema: { parse(value: unknown): TInput }
   toData: (input: TInput) => Record<string, unknown>
+  /** Optional Media FKs verified against non-deleted `Media` rows + MIME kind. */
+  mediaRefs?: (input: TInput) => MediaRefCheck[]
   /** True only for models with a `publishedAt` column (Publication, Article, Blog). */
   hasPublishedAt?: boolean
   /** Order used by public selectors & reorder compaction. Defaults to order asc, createdAt asc. */
@@ -121,6 +124,7 @@ export function defineContentModule<
     hasPublishedAt,
     mapRow: definition.mapRow,
     toData: definition.toData,
+    ...(definition.mediaRefs ? { mediaRefs: definition.mediaRefs } : {}),
   }
 
   return {

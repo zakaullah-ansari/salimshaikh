@@ -36,7 +36,7 @@ export default async function QueuedModulePage({
 }: QueuedModulePageProps) {
   const { module: slug } = await params
   const item = findNavItemBySlug(slug)
-  if (!item || item.slug === "overview") notFound()
+  if (!item || item.slug === "overview" || item.implemented) notFound()
 
   const Icon = item.icon
 
@@ -59,8 +59,7 @@ export default async function QueuedModulePage({
           <CardTitle>Scheduled for Step {item.step}</CardTitle>
           <CardDescription>
             This module is not implemented yet. It ships in Phase 6 Step{" "}
-            {item.step} with draft/publish/archive states, ordering, soft
-            delete, and audit logging.
+            {item.step}: {item.description}
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -59,6 +59,11 @@ export function FormSidebar({
   updatedAt,
   publishedAt,
   allowPublish = true,
+  showVisibility = true,
+  cardTitle,
+  cardDescription,
+  saveLabel,
+  savePendingLabel,
   extra,
 }: {
   cancelHref: string
@@ -67,6 +72,13 @@ export function FormSidebar({
   updatedAt?: Date | string | null
   publishedAt?: Date | string | null
   allowPublish?: boolean
+  /** False for singletons whose input schema has no `status` field (Settings). */
+  showVisibility?: boolean
+  cardTitle?: string
+  cardDescription?: string
+  /** Overrides the non-archived primary button label (e.g. `"Save settings"`). */
+  saveLabel?: string
+  savePendingLabel?: string
   extra?: React.ReactNode
 }) {
   const { status, setStatus, isDirty, fieldErrors } = useCrudForm()
@@ -79,24 +91,33 @@ export function FormSidebar({
       aria-label="Publishing options"
       className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6"
     >
-      <input type="hidden" name="status" value={status} />
+      {showVisibility ? (
+        <input type="hidden" name="status" value={status} />
+      ) : null}
 
       <Card className="rounded-3xl bg-card/80 shadow-none">
         <CardHeader className="gap-2">
           <div className="flex items-center justify-between gap-2">
-            <CardTitle>Visibility</CardTitle>
+            <CardTitle>
+              {cardTitle ?? (showVisibility ? "Visibility" : "Summary")}
+            </CardTitle>
             <StatusBadge status={status} />
           </div>
           <CardDescription>
-            {isArchived
-              ? "This item is archived. Restore it from the list before publishing again."
-              : `Choose where this ${entityLabel.toLowerCase()} appears.`}
+            {cardDescription ??
+              (isArchived && showVisibility
+                ? "This item is archived. Restore it before publishing again."
+                : showVisibility
+                  ? `Choose where this ${entityLabel.toLowerCase()} appears.`
+                  : `Review and save your ${entityLabel.toLowerCase()} changes.`)}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {!isArchived ? (
+          {showVisibility && !isArchived ? (
             <fieldset className="flex flex-col gap-2">
-              <legend className="sr-only">Publication status</legend>
+              <legend className="sr-only">
+                Publication status for {entityLabel.toLowerCase()}
+              </legend>
               {STATUS_OPTIONS.filter(
                 (option) => allowPublish || option.value === "DRAFT"
               ).map((option) => {
@@ -151,22 +172,27 @@ export function FormSidebar({
 
           <div className="flex flex-col gap-2">
             <PendingSubmitButton
-              pendingLabel={mode === "create" ? "Creating…" : "Saving…"}
+              pendingLabel={
+                savePendingLabel ??
+                (mode === "create" ? "Creating…" : "Saving…")
+              }
             >
               {status === "PUBLISHED" ? (
                 <GlobeIcon aria-hidden="true" />
               ) : (
                 <SaveIcon aria-hidden="true" />
               )}
-              {isArchived
+              {isArchived && showVisibility
                 ? "Save changes (stays archived)"
-                : status === "PUBLISHED"
-                  ? mode === "create"
-                    ? "Publish"
-                    : "Save & keep published"
-                  : mode === "create"
-                    ? "Create draft"
-                    : "Save changes"}
+                : saveLabel
+                  ? saveLabel
+                  : status === "PUBLISHED"
+                    ? mode === "create"
+                      ? "Publish"
+                      : "Save & keep published"
+                    : mode === "create"
+                      ? "Create draft"
+                      : "Save changes"}
             </PendingSubmitButton>
             <Link
               href={cancelHref}
