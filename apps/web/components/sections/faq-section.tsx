@@ -10,13 +10,26 @@ import { Card, CardContent } from "@workspace/ui/components/card"
 import { ArrowRightIcon, MessageCircleQuestionIcon } from "lucide-react"
 
 import { SectionHeading } from "@/components/section-heading"
-import { faqs, scholarLink } from "@/data/profile"
+import {
+  faqs as defaultFaqs,
+  scholarLink as defaultScholarLink,
+  type FaqItem,
+  type SocialLink,
+} from "@/data/profile"
+
+interface FaqSectionProps {
+  faqs?: readonly FaqItem[]
+  scholarLink?: SocialLink
+}
 
 /**
  * UIAble FAQ split: sticky intro + direct CTA card on the left, Maia Base UI
  * Accordion on the right.
  */
-export function FaqSection() {
+export function FaqSection({
+  faqs = defaultFaqs,
+  scholarLink = defaultScholarLink,
+}: FaqSectionProps) {
   return (
     <section
       id="faq"
@@ -84,33 +97,42 @@ export function FaqSection() {
         </div>
 
         <div className="lg:col-span-7">
-          <Accordion
-            defaultValue={["research-focus"]}
-            className="gap-3 rounded-none border-0 bg-transparent"
-          >
-            {faqs.map((item, index) => (
-              <AccordionItem
-                key={item.id}
-                value={item.id}
-                className="overflow-hidden rounded-2xl border border-foreground/8 bg-card px-2 shadow-xs not-last:border-b data-open:border-primary/20 data-open:bg-card data-open:shadow-sm"
-              >
-                <AccordionTrigger className="gap-4 p-4 text-start font-heading text-base font-semibold text-foreground hover:no-underline sm:p-5">
-                  <span className="flex items-start gap-3.5">
-                    <span
-                      aria-hidden="true"
-                      className="mt-0.5 text-xs font-semibold text-primary-strong tabular-nums"
-                    >
-                      {String(index + 1).padStart(2, "0")}
+          {faqs.length === 0 ? (
+            <Card className="rounded-3xl shadow-xs">
+              <CardContent className="p-6 text-sm leading-relaxed text-muted-foreground">
+                No published FAQs yet. Use the contact section to reach the
+                department directly.
+              </CardContent>
+            </Card>
+          ) : (
+            <Accordion
+              defaultValue={faqs[0] ? [faqs[0].id] : []}
+              className="gap-3 rounded-none border-0 bg-transparent"
+            >
+              {faqs.map((item, index) => (
+                <AccordionItem
+                  key={item.id}
+                  value={item.id}
+                  className="overflow-hidden rounded-2xl border border-foreground/8 bg-card px-2 shadow-xs not-last:border-b data-open:border-primary/20 data-open:bg-card data-open:shadow-sm"
+                >
+                  <AccordionTrigger className="gap-4 p-4 text-start font-heading text-base font-semibold text-foreground hover:no-underline sm:p-5">
+                    <span className="flex items-start gap-3.5">
+                      <span
+                        aria-hidden="true"
+                        className="mt-0.5 text-xs font-semibold text-primary-strong tabular-nums"
+                      >
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span>{item.question}</span>
                     </span>
-                    <span>{item.question}</span>
-                  </span>
-                </AccordionTrigger>
-                <AccordionContent className="px-4 text-sm leading-relaxed text-muted-foreground sm:px-5">
-                  <div className="ps-0 sm:ps-7">{item.answer}</div>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+                  </AccordionTrigger>
+                  <AccordionContent className="px-4 text-sm leading-relaxed text-muted-foreground sm:px-5">
+                    <div className="ps-0 sm:ps-7">{item.answer}</div>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          )}
         </div>
       </div>
     </section>

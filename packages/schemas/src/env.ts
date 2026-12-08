@@ -1,5 +1,8 @@
 import { z } from "zod"
 
+/** Structural env map: accepts `process.env` and partial test/config maps. */
+export type EnvSource = Readonly<Record<string, string | undefined>>
+
 /**
  * Core server-only environment contract (DB, sessions, rate limit, site URL).
  * Validated lazily on first runtime access so `next build` without local secrets
@@ -75,9 +78,7 @@ export class EnvValidationError extends Error {
   }
 }
 
-export function parseServerEnv(
-  source: NodeJS.ProcessEnv = process.env
-): ServerEnv {
+export function parseServerEnv(source: EnvSource = process.env): ServerEnv {
   const parsed = serverEnvSchema.safeParse({
     NODE_ENV: source.NODE_ENV,
     DATABASE_URL: source.DATABASE_URL,
@@ -151,9 +152,7 @@ export const r2EnvSchema = z.strictObject({
 })
 export type R2Env = z.infer<typeof r2EnvSchema>
 
-export function missingR2EnvKeys(
-  source: NodeJS.ProcessEnv = process.env
-): string[] {
+export function missingR2EnvKeys(source: EnvSource = process.env): string[] {
   return R2_ENV_KEYS.filter((key) => {
     const value = source[key]
     if (!value || (key !== "R2_SECRET_ACCESS_KEY" && !value.trim())) return true
@@ -161,9 +160,7 @@ export function missingR2EnvKeys(
   })
 }
 
-export function parseR2Env(
-  source: NodeJS.ProcessEnv = process.env
-): R2Env | null {
+export function parseR2Env(source: EnvSource = process.env): R2Env | null {
   const parsed = r2EnvSchema.safeParse({
     R2_ACCOUNT_ID: source.R2_ACCOUNT_ID || undefined,
     R2_ACCESS_KEY_ID: source.R2_ACCESS_KEY_ID || undefined,
@@ -177,7 +174,7 @@ export function parseR2Env(
 
 /** Missing OR format-invalid R2 variable NAMES only (never values). */
 export function unconfiguredR2EnvKeys(
-  source: NodeJS.ProcessEnv = process.env
+  source: EnvSource = process.env
 ): string[] {
   const missing = missingR2EnvKeys(source)
   if (missing.length > 0) return missing

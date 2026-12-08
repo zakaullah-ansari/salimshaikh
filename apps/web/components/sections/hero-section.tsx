@@ -8,20 +8,58 @@ import {
   BookOpenIcon,
   Building2Icon,
   CheckCircle2Icon,
+  FileTextIcon,
   HeartPulseIcon,
   MapPinIcon,
   SparklesIcon,
 } from "lucide-react"
 
 import {
-  affiliationStrip,
-  almaMaters,
-  education,
-  profile,
+  academicStats as defaultStats,
+  affiliationStrip as defaultAffiliationStrip,
+  almaMaters as defaultAlmaMaters,
+  education as defaultEducation,
+  publications as defaultPublications,
+  type AffiliationMark,
+  type AlmaMaterBadge,
+  type Education,
+  type Publication,
 } from "@/data/profile"
+import {
+  BASELINE_PROFILE_VIEW,
+  formatDegreeTrail,
+  formatDoctorateBadge,
+  formatPublicationBadge,
+  type AcademicStat,
+  type PublicProfileView,
+} from "@/lib/public/view-model"
 
-export function HeroSection() {
-  const phd = education.find((item) => item.isDoctorate)
+interface HeroSectionProps {
+  profile?: PublicProfileView
+  almaMaters?: readonly AlmaMaterBadge[]
+  affiliationStrip?: readonly AffiliationMark[]
+  education?: readonly Education[]
+  publications?: readonly Publication[]
+  stats?: readonly AcademicStat[]
+}
+
+export function HeroSection({
+  profile = BASELINE_PROFILE_VIEW,
+  almaMaters = defaultAlmaMaters,
+  affiliationStrip = defaultAffiliationStrip,
+  education = defaultEducation,
+  publications = defaultPublications,
+  stats = defaultStats,
+}: HeroSectionProps) {
+  const phd =
+    education.find((item) => item.isDoctorate) ??
+    [...education].sort((a, b) => b.year.localeCompare(a.year))[0]
+  const degreeStat =
+    stats.find((stat) => /degrees/i.test(stat.label)) ??
+    deriveInlineDegreeStat(education)
+  const degreeTrail = formatDegreeTrail(education)
+  const doctorateBadge = formatDoctorateBadge(education)
+  const publicationBadge = formatPublicationBadge(publications)
 
   return (
     <section
@@ -100,41 +138,64 @@ export function HeroSection() {
                 Let&rsquo;s Connect
                 <ArrowUpRightIcon data-icon="inline-end" />
               </Button>
+              {profile.resumeUrl && (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  render={
+                    <a
+                      href={profile.resumeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    />
+                  }
+                  className="h-12 rounded-full bg-card px-6"
+                  nativeButton={false}
+                >
+                  <FileTextIcon data-icon="inline-start" />
+                  Download CV
+                </Button>
+              )}
             </div>
 
             {/* UIAble trust strip — overlapping alma-mater seals + verified degrees */}
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <ul
-                className="flex -space-x-2.5 rtl:space-x-reverse"
-                aria-label="Alma maters"
-              >
-                {almaMaters.map((item) => (
-                  <li
-                    key={item.initials}
-                    title={`${item.institution} — ${item.credential}`}
-                    className="flex size-10 items-center justify-center rounded-full bg-card text-[11px] font-semibold text-primary-strong shadow-xs ring-2 ring-background first:bg-primary-soft"
+            {(almaMaters.length > 0 || degreeStat) && (
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                {almaMaters.length > 0 && (
+                  <ul
+                    className="flex -space-x-2.5 rtl:space-x-reverse"
+                    aria-label="Alma maters"
                   >
-                    <span aria-hidden="true">{item.initials}</span>
-                    <span className="sr-only">
-                      {item.institution}: {item.credential}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <div className="space-y-0.5 text-start">
-                <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                  03 Computing Degrees
-                  <CheckCircle2Icon
-                    aria-hidden="true"
-                    className="size-4 text-primary-strong"
-                  />
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Ph.D. Amity Jaipur (2024) &middot; M.E. SPPU &middot; B.E.
-                  BAMU
-                </p>
+                    {almaMaters.map((item) => (
+                      <li
+                        key={`${item.initials}:${item.institution}`}
+                        title={`${item.institution} — ${item.credential}`}
+                        className="flex size-10 items-center justify-center rounded-full bg-card text-[11px] font-semibold text-primary-strong shadow-xs ring-2 ring-background first:bg-primary-soft"
+                      >
+                        <span aria-hidden="true">{item.initials}</span>
+                        <span className="sr-only">
+                          {item.institution}: {item.credential}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {degreeStat && (
+                  <div className="min-w-0 space-y-0.5 text-start">
+                    <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                      {degreeStat.value} {degreeStat.label}
+                      <CheckCircle2Icon
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-primary-strong"
+                      />
+                    </p>
+                    <p className="max-w-md text-xs text-muted-foreground">
+                      {degreeTrail || degreeStat.detail}
+                    </p>
+                  </div>
+                )}
               </div>
-            </div>
+            )}
           </div>
 
           {/* Right: UIAble portrait/identity stage with floating glass credential badges */}
@@ -167,23 +228,33 @@ export function HeroSection() {
                     className="h-auto gap-1.5 rounded-full bg-card/90 px-3 py-1 backdrop-blur"
                   >
                     <MapPinIcon aria-hidden="true" className="size-3" />
-                    New Panvel, India
+                    {profile.locality}
                   </Badge>
                 </div>
 
-                {/*
-                  Central monogram medallion.
-                  To use a real headshot later, replace this div with
-                  <Image src="/portrait.jpg" alt={profile.name} fill className="object-cover" />
-                  inside a relative aspect-[4/5] container.
-                */}
+                {/* Central portrait medallion (uploaded avatar) or monogram fallback */}
                 <div className="relative flex flex-col items-center gap-4 py-6 text-center">
-                  <div
-                    aria-hidden="true"
-                    className="flex size-28 items-center justify-center rounded-full bg-card font-heading text-4xl font-semibold tracking-tight text-primary-strong shadow-md ring-8 ring-card/60"
-                  >
-                    {profile.monogram}
-                  </div>
+                  {profile.avatar ? (
+                    <div className="relative size-28 overflow-hidden rounded-full bg-card shadow-md ring-8 ring-card/60">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={profile.avatar.url}
+                        alt={profile.avatar.alt}
+                        width={profile.avatar.width ?? 112}
+                        height={profile.avatar.height ?? 112}
+                        className="size-full object-cover"
+                        fetchPriority="high"
+                        decoding="async"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      aria-hidden="true"
+                      className="flex size-28 items-center justify-center rounded-full bg-card font-heading text-4xl font-semibold tracking-tight text-primary-strong shadow-md ring-8 ring-card/60"
+                    >
+                      {profile.monogram}
+                    </div>
+                  )}
                   <div className="space-y-1">
                     <p className="font-heading text-2xl font-semibold tracking-tight text-foreground">
                       {profile.name}
@@ -201,7 +272,8 @@ export function HeroSection() {
                 {phd?.thesis && (
                   <div className="w-full rounded-2xl border border-foreground/8 bg-card/85 p-4 text-start backdrop-blur-sm">
                     <p className="mb-1 text-[11px] font-semibold tracking-wider text-primary-strong uppercase">
-                      Doctoral Thesis &middot; {phd.awardedOn}
+                      {phd.isDoctorate ? "Doctoral Thesis" : "Thesis"}
+                      {phd.awardedOn ? <> &middot; {phd.awardedOn}</> : null}
                     </p>
                     <p className="line-clamp-2 text-xs leading-relaxed text-foreground/90 italic">
                       &ldquo;{phd.thesis}&rdquo;
@@ -211,68 +283,91 @@ export function HeroSection() {
               </div>
             </div>
 
-            {/* Floating glass badge 1 — top end: Ph.D. credential */}
-            <div className="absolute -end-2 -top-5 z-10 hidden animate-float-slow items-center gap-2.5 rounded-2xl border border-foreground/8 bg-card/95 px-3.5 py-2.5 shadow-md backdrop-blur-md sm:flex lg:-end-4">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
-                <AwardIcon aria-hidden="true" className="size-4.5" />
-              </span>
-              <span className="text-start leading-tight">
-                <span className="block text-xs font-semibold text-foreground">
-                  Ph.D. in CSE
+            {/* Floating glass badge 1 — top end: highest / doctoral credential */}
+            {doctorateBadge && (
+              <div className="absolute -end-2 -top-5 z-10 hidden max-w-[15rem] animate-float-slow items-center gap-2.5 rounded-2xl border border-foreground/8 bg-card/95 px-3.5 py-2.5 shadow-md backdrop-blur-md sm:flex lg:-end-4">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
+                  <AwardIcon aria-hidden="true" className="size-4.5" />
                 </span>
-                <span className="block text-[11px] text-muted-foreground">
-                  Amity Jaipur &middot; May 2024
+                <span className="min-w-0 text-start leading-tight">
+                  <span className="block text-xs font-semibold text-foreground">
+                    {doctorateBadge.title}
+                  </span>
+                  <span className="block text-[11px] text-muted-foreground">
+                    {doctorateBadge.subtitle}
+                  </span>
                 </span>
-              </span>
-            </div>
+              </div>
+            )}
 
-            {/* Floating glass badge 2 — bottom start: Elsevier publication */}
-            <div className="absolute -start-2 -bottom-6 z-10 hidden animate-float-delayed items-center gap-2.5 rounded-2xl border border-foreground/8 bg-card/95 px-3.5 py-2.5 shadow-md backdrop-blur-md sm:flex lg:-start-5">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
-                <HeartPulseIcon aria-hidden="true" className="size-4.5" />
-              </span>
-              <span className="text-start leading-tight">
-                <span className="block text-xs font-semibold text-foreground">
-                  Dengue Prediction
+            {/* Floating glass badge 2 — bottom start: latest selected publication */}
+            {publicationBadge && (
+              <div className="absolute -start-2 -bottom-6 z-10 hidden max-w-[16rem] animate-float-delayed items-center gap-2.5 rounded-2xl border border-foreground/8 bg-card/95 px-3.5 py-2.5 shadow-md backdrop-blur-md sm:flex lg:-start-5">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
+                  <HeartPulseIcon aria-hidden="true" className="size-4.5" />
                 </span>
-                <span className="block text-[11px] text-muted-foreground">
-                  Elsevier BSPC &middot; 2023
+                <span className="min-w-0 text-start leading-tight">
+                  <span className="block text-xs font-semibold text-foreground">
+                    {publicationBadge.title}
+                  </span>
+                  <span className="block text-[11px] text-muted-foreground">
+                    {publicationBadge.subtitle}
+                  </span>
                 </span>
-              </span>
-            </div>
+              </div>
+            )}
           </div>
         </div>
 
         {/* UIAble affiliation / venue strip */}
-        <div className="mt-16 rounded-3xl border border-foreground/8 bg-card px-6 py-6 shadow-xs sm:px-8 lg:mt-20">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-8">
-            <div className="shrink-0 space-y-1 lg:w-48">
-              <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-foreground uppercase">
-                <Building2Icon
-                  aria-hidden="true"
-                  className="size-3.5 text-primary-strong"
-                />
-                Affiliations &amp; Venues
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Institutions &amp; peer-reviewed publishers
-              </p>
-            </div>
-            <ul className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:flex-1 lg:justify-between lg:gap-2">
-              {affiliationStrip.map((mark) => (
-                <li key={mark.name} className="flex items-center">
-                  <span
-                    title={mark.kind}
-                    className="inline-flex items-center rounded-full bg-muted/70 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-foreground/80 lg:bg-transparent lg:px-1.5 lg:font-semibold"
+        {affiliationStrip.length > 0 && (
+          <div className="mt-16 rounded-3xl border border-foreground/8 bg-card px-6 py-6 shadow-xs sm:px-8 lg:mt-20">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-8">
+              <div className="shrink-0 space-y-1 lg:w-48">
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-foreground uppercase">
+                  <Building2Icon
+                    aria-hidden="true"
+                    className="size-3.5 text-primary-strong"
+                  />
+                  Affiliations &amp; Venues
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Institutions &amp; peer-reviewed publishers
+                </p>
+              </div>
+              <ul className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:flex-1 lg:justify-between lg:gap-2">
+                {affiliationStrip.map((mark) => (
+                  <li
+                    key={`${mark.kind}:${mark.name}`}
+                    className="flex items-center"
                   >
-                    {mark.name}
-                  </span>
-                </li>
-              ))}
-            </ul>
+                    <span
+                      title={mark.kind}
+                      className="inline-flex items-center rounded-full bg-muted/70 px-3 py-1.5 text-xs font-medium text-foreground/80 lg:bg-transparent lg:px-1.5 lg:font-semibold"
+                    >
+                      {mark.name}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </section>
   )
+}
+
+function deriveInlineDegreeStat(
+  education: readonly Education[]
+): AcademicStat | null {
+  if (education.length === 0) return null
+  const allComputing = education.every((item) =>
+    /computer|computing|information|software|engineering/i.test(item.field)
+  )
+  return {
+    value: String(education.length).padStart(2, "0"),
+    label: allComputing ? "Computing Degrees" : "Academic Degrees",
+    detail: formatDegreeTrail(education),
+  }
 }

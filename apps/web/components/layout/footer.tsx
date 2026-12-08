@@ -4,10 +4,33 @@ import { Separator } from "@workspace/ui/components/separator"
 import { GraduationCapIcon } from "lucide-react"
 
 import { LinkedInIcon } from "@/components/brand-icons"
-import { linkedInLink, navigation, profile, scholarLink } from "@/data/profile"
+import {
+  linkedInLink as defaultLinkedInLink,
+  navigation as defaultNavigation,
+  scholarLink as defaultScholarLink,
+  type NavItem,
+  type SocialLink,
+} from "@/data/profile"
+import {
+  BASELINE_PROFILE_VIEW,
+  type PublicProfileView,
+} from "@/lib/public/view-model"
 
-export function Footer() {
+interface FooterProps {
+  profile?: PublicProfileView
+  navigation?: readonly NavItem[]
+  scholarLink?: SocialLink
+  linkedInLink?: SocialLink | null
+}
+
+export function Footer({
+  profile = BASELINE_PROFILE_VIEW,
+  navigation = defaultNavigation,
+  scholarLink = defaultScholarLink,
+  linkedInLink = defaultLinkedInLink,
+}: FooterProps) {
   const year = new Date().getFullYear()
+  const locality = profile.locality.split(",")[0]?.trim() || profile.locality
 
   return (
     <footer className="mt-8 px-4 pb-8 sm:px-6 lg:px-8">
@@ -31,7 +54,7 @@ export function Footer() {
             <p className="text-sm leading-relaxed text-muted-foreground">
               {profile.role}, {profile.departmentShort}
               <br />
-              {profile.institution}, New Panvel.
+              {profile.institution}, {locality}.
             </p>
           </div>
 
@@ -68,22 +91,24 @@ export function Footer() {
               <GraduationCapIcon data-icon="inline-start" />
               Scholar
             </Button>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              render={
-                <a
-                  href={linkedInLink.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="LinkedIn"
-                />
-              }
-              className="rounded-full"
-              nativeButton={false}
-            >
-              <LinkedInIcon />
-            </Button>
+            {linkedInLink && (
+              <Button
+                variant="outline"
+                size="icon-sm"
+                render={
+                  <a
+                    href={linkedInLink.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={linkedInLink.label || "LinkedIn"}
+                  />
+                }
+                className="rounded-full"
+                nativeButton={false}
+              >
+                <LinkedInIcon />
+              </Button>
+            )}
           </div>
         </div>
 

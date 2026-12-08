@@ -11,6 +11,8 @@ export const metadata: Metadata = {
     default: `${profile.name} — ${profile.role}, ${profile.departmentShort} @ ${profile.institutionShort}`,
     template: `%s — ${profile.name}`,
   },
+  description: `Academic portfolio of ${profile.name}, ${profile.departmentShort} at ${profile.institutionShort}.`,
+  applicationName: `${profile.name} — Academic Portfolio`,
 }
 
 export const viewport: Viewport = {

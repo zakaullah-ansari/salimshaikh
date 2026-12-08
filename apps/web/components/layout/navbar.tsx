@@ -16,14 +16,36 @@ import { GraduationCapIcon, MenuIcon } from "lucide-react"
 
 import { LinkedInIcon } from "@/components/brand-icons"
 import { ModeToggle } from "@/components/mode-toggle"
-import { linkedInLink, navigation, profile, scholarLink } from "@/data/profile"
+import {
+  linkedInLink as defaultLinkedInLink,
+  navigation as defaultNavigation,
+  scholarLink as defaultScholarLink,
+  type NavItem,
+  type SocialLink,
+} from "@/data/profile"
+import {
+  BASELINE_PROFILE_VIEW,
+  type PublicProfileView,
+} from "@/lib/public/view-model"
+
+interface NavbarProps {
+  profile?: PublicProfileView
+  navigation?: readonly NavItem[]
+  scholarLink?: SocialLink
+  linkedInLink?: SocialLink | null
+}
 
 /**
  * Sticky Maia navigation: a floating rounded-full pill bar with ghost pill
  * links, scroll-spy highlighting, and a soft rounded drawer on mobile.
  * Uses logical spacing (ms-/me-/ps-/pe-) throughout for RTL safety.
  */
-export function Navbar() {
+export function Navbar({
+  profile = BASELINE_PROFILE_VIEW,
+  navigation = defaultNavigation,
+  scholarLink = defaultScholarLink,
+  linkedInLink = defaultLinkedInLink,
+}: NavbarProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false)
   const [activeSection, setActiveSection] = React.useState<string | null>(null)
 
@@ -60,7 +82,7 @@ export function Navbar() {
       observer.disconnect()
       window.removeEventListener("scroll", onScroll)
     }
-  }, [])
+  }, [navigation])
 
   return (
     <header className="sticky top-0 z-40 w-full px-4 pt-4 sm:px-6 lg:px-8">
@@ -81,7 +103,8 @@ export function Navbar() {
               {profile.name}
             </span>
             <span className="truncate text-xs text-muted-foreground">
-              HoD · {profile.departmentShort} · {profile.institutionShort}
+              {profile.roleShort} · {profile.departmentShort} ·{" "}
+              {profile.institutionShort}
             </span>
           </span>
         </Link>
@@ -168,8 +191,8 @@ export function Navbar() {
                     <SheetTitle className="text-base font-semibold">
                       {profile.name}
                     </SheetTitle>
-                    <SheetDescription>
-                      {profile.role} · {profile.departmentShort}
+                    <SheetDescription className="break-words">
+                      {profile.roleShort} · {profile.departmentShort}
                     </SheetDescription>
                   </div>
                 </div>
@@ -220,22 +243,24 @@ export function Navbar() {
                     <GraduationCapIcon data-icon="inline-start" />
                     Google Scholar
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    render={
-                      <a
-                        href={linkedInLink.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="LinkedIn"
-                      />
-                    }
-                    className="rounded-full"
-                    nativeButton={false}
-                  >
-                    <LinkedInIcon />
-                  </Button>
+                  {linkedInLink && (
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      render={
+                        <a
+                          href={linkedInLink.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={linkedInLink.label || "LinkedIn"}
+                        />
+                      }
+                      className="rounded-full"
+                      nativeButton={false}
+                    >
+                      <LinkedInIcon />
+                    </Button>
+                  )}
                 </div>
               </div>
             </SheetContent>

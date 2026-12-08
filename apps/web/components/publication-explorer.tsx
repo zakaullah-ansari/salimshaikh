@@ -6,29 +6,48 @@ import { cn } from "@workspace/ui/lib/utils"
 
 import { PublicationCard } from "@/components/publication-card"
 import {
-  publicationFilters,
+  publicationFilters as defaultPublicationFilters,
   type Publication,
-  type PublicationTopic,
+  type PublicationFilter,
 } from "@/data/profile"
 
-type FilterValue = PublicationTopic | "all"
+type FilterValue = PublicationFilter["value"]
 
 interface PublicationExplorerProps {
   publications: readonly Publication[]
+  filters?: readonly PublicationFilter[]
 }
 
 export function PublicationExplorer({
   publications,
+  filters = defaultPublicationFilters,
 }: PublicationExplorerProps) {
   const [activeFilter, setActiveFilter] = React.useState<FilterValue>("all")
+  const hasActiveFilter =
+    activeFilter === "all" ||
+    filters.some((filter) => filter.value === activeFilter)
+  const effectiveFilter: FilterValue = hasActiveFilter ? activeFilter : "all"
 
   const filtered = React.useMemo(
     () =>
-      activeFilter === "all"
+      effectiveFilter === "all"
         ? publications
-        : publications.filter((pub) => pub.topics.includes(activeFilter)),
-    [activeFilter, publications]
+        : publications.filter((pub) => pub.topics.includes(effectiveFilter)),
+    [effectiveFilter, publications]
   )
+
+  if (publications.length === 0) {
+    return (
+      <div className="rounded-3xl bg-card p-8 text-center shadow-xs ring-1 ring-foreground/10">
+        <p className="font-heading text-lg font-semibold text-foreground">
+          No selected publications published yet.
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Full bibliographic records remain available on Google Scholar.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-8">
@@ -38,8 +57,8 @@ export function PublicationExplorer({
           aria-label="Filter publications by research topic"
           className="inline-flex w-fit max-w-full flex-wrap gap-1 rounded-3xl bg-card p-1.5 shadow-xs ring-1 ring-foreground/10 sm:rounded-full"
         >
-          {publicationFilters.map((filter) => {
-            const isActive = activeFilter === filter.value
+          {filters.map((filter) => {
+            const isActive = effectiveFilter === filter.value
             return (
               <Button
                 key={filter.value}

@@ -3,13 +3,25 @@ import {
   ArrowUpRightIcon,
   Building2Icon,
   CheckIcon,
-  GraduationCapIcon,
   MapPinIcon,
   SparklesIcon,
 } from "lucide-react"
 
-import { LinkedInIcon } from "@/components/brand-icons"
-import { linkedInLink, profile, socialLinks } from "@/data/profile"
+import {
+  SocialPlatformIcon,
+  isScopedLookupLink,
+  socialAnchorProps,
+} from "@/components/social-links"
+import {
+  linkedInLink as defaultLinkedInLink,
+  scholarLink as defaultScholarLink,
+  socialLinks as defaultSocialLinks,
+  type SocialLink,
+} from "@/data/profile"
+import {
+  BASELINE_PROFILE_VIEW,
+  type PublicProfileView,
+} from "@/lib/public/view-model"
 
 const collaborationTopics = [
   "Healthcare Recommender Systems",
@@ -17,12 +29,43 @@ const collaborationTopics = [
   "CSE (AIML) Academic Collaboration",
 ] as const
 
+interface ContactSectionProps {
+  profile?: PublicProfileView
+  socialLinks?: readonly SocialLink[]
+  linkedInLink?: SocialLink | null
+  scholarLink?: SocialLink
+}
+
 /**
  * UIAble final CTA banner adapted to Maia geometry & semantic emerald tokens:
  * concentric rings, headline + copy + primary action + 3 check items, paired
  * with Scholar / LinkedIn cards and verified institutional contact details.
  */
-export function ContactSection() {
+export function ContactSection({
+  profile = BASELINE_PROFILE_VIEW,
+  socialLinks = defaultSocialLinks,
+  linkedInLink = defaultLinkedInLink,
+  scholarLink = defaultScholarLink,
+}: ContactSectionProps) {
+  const hasScopedLookup = socialLinks.some(isScopedLookupLink)
+  const primaryAction: { href: string; label: string; external: boolean } =
+    linkedInLink
+      ? {
+          href: linkedInLink.href,
+          label: "Connect on LinkedIn",
+          external: /^https?:\/\//i.test(linkedInLink.href),
+        }
+      : profile.email
+        ? {
+            href: `mailto:${profile.email}`,
+            label: `Email ${profile.name}`,
+            external: false,
+          }
+        : {
+            href: scholarLink.href,
+            label: "Open Google Scholar",
+            external: true,
+          }
   return (
     <section
       id="contact"
@@ -109,66 +152,64 @@ export function ContactSection() {
             </div>
 
             <div className="flex flex-col gap-4 lg:col-span-5">
-              {socialLinks.map((link) => {
-                const isScholar = link.platform === "scholar"
-
-                return (
-                  <a
-                    key={link.platform}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group flex items-center gap-4 rounded-2xl bg-card p-5 text-card-foreground shadow-sm ring-1 ring-white/15 transition-all outline-none hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary-deep"
+              {socialLinks.map((link) => (
+                <a
+                  key={`${link.platform}:${link.href}`}
+                  href={link.href}
+                  {...socialAnchorProps(link)}
+                  className="group flex items-center gap-4 rounded-2xl bg-card p-5 text-card-foreground shadow-sm ring-1 ring-white/15 transition-all outline-none hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary-deep"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong"
-                    >
-                      {isScholar ? (
-                        <GraduationCapIcon className="size-5" />
-                      ) : (
-                        <LinkedInIcon className="size-5" />
-                      )}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-heading text-base font-semibold text-foreground">
-                        {link.label}
-                      </span>
-                      <span className="block text-sm text-muted-foreground">
-                        {link.description}
-                      </span>
-                    </span>
-                    <ArrowUpRightIcon
-                      aria-hidden="true"
-                      className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary-strong rtl:group-hover:-translate-x-0.5"
+                    <SocialPlatformIcon
+                      platform={link.platform}
+                      className="size-5"
                     />
-                  </a>
-                )
-              })}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-heading text-base font-semibold text-foreground">
+                      {link.label}
+                    </span>
+                    <span className="block text-sm break-words text-muted-foreground">
+                      {link.description}
+                    </span>
+                  </span>
+                  <ArrowUpRightIcon
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary-strong rtl:group-hover:-translate-x-0.5"
+                  />
+                </a>
+              ))}
 
-              <div className="rounded-2xl border border-white/15 bg-white/8 p-4">
-                <p className="text-xs leading-relaxed text-white/90">
-                  Note: Links above run scoped Google Scholar and LinkedIn
-                  lookups until Dr. Shaikh&rsquo;s canonical profile URLs are
-                  provided. Reach out via the Department of CSE (AIML) at AIKTC,
-                  New Panvel.
-                </p>
-              </div>
+              {hasScopedLookup && (
+                <div className="rounded-2xl border border-white/15 bg-white/8 p-4">
+                  <p className="text-xs leading-relaxed text-white/90">
+                    Note: Scoped search links above run targeted Google Scholar
+                    or LinkedIn lookups until canonical profile URLs are
+                    provided. Reach out via {profile.departmentShort} at{" "}
+                    {profile.institutionShort}, {profile.locality}.
+                  </p>
+                </div>
+              )}
 
               <Button
                 variant="secondary"
                 size="lg"
                 render={
                   <a
-                    href={linkedInLink.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href={primaryAction.href}
+                    target={primaryAction.external ? "_blank" : undefined}
+                    rel={
+                      primaryAction.external ? "noopener noreferrer" : undefined
+                    }
                   />
                 }
                 className="h-12 w-full rounded-full bg-white px-6 font-semibold text-primary-deep hover:bg-white/90"
                 nativeButton={false}
               >
-                Connect on LinkedIn
+                {primaryAction.label}
                 <ArrowUpRightIcon data-icon="inline-end" />
               </Button>
             </div>

@@ -6,7 +6,8 @@
   "exports": {
     ".": "./index.ts",
     "./client": "./src/client.ts",
-    "./prisma": "./src/generated/prisma/client.ts"
+    "./prisma": "./src/generated/prisma/client.ts",
+    "./seed-plan": "./src/seed-plan.ts"
   },
   "scripts": {
     "generate": "node scripts/run-prisma.mjs generate",
@@ -22,6 +23,7 @@
     "@prisma/adapter-pg": "6.19.3",
     "@prisma/client": "6.19.3",
     "@workspace/schemas": "workspace:*",
+    "argon2": "^0.45.2",
     "pg": "^8.20.0"
   },
   "devDependencies": {

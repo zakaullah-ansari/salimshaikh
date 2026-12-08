@@ -32,6 +32,7 @@ export function PublicationCard({ publication, index }: PublicationCardProps) {
     topics,
     authors,
     scholarUrl,
+    recordLabel = "View on Google Scholar",
   } = publication
 
   return (
@@ -114,13 +115,13 @@ export function PublicationCard({ publication, index }: PublicationCardProps) {
               href={scholarUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`View on Google Scholar: "${title}"`}
+              aria-label={`${recordLabel}: "${title}"`}
             />
           }
           className="-ms-2 rounded-full px-3 text-primary-strong hover:bg-primary-soft hover:text-primary-strong"
           nativeButton={false}
         >
-          View on Google Scholar
+          {recordLabel}
           <ArrowUpRightIcon data-icon="inline-end" />
         </Button>
       </CardFooter>

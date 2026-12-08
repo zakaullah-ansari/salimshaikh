@@ -8,13 +8,29 @@ import {
 import { CheckCircle2Icon, CompassIcon, ShieldCheckIcon } from "lucide-react"
 
 import { SectionHeading } from "@/components/section-heading"
-import { processStandards, researchWorkflow } from "@/data/profile"
+import {
+  processStandards as defaultProcessStandards,
+  profile as staticProfile,
+  researchWorkflow as defaultResearchWorkflow,
+  type ProcessStandardBlock,
+  type WorkflowStep,
+} from "@/data/profile"
+
+interface MethodologySectionProps {
+  workflow?: readonly WorkflowStep[]
+  standards?: readonly ProcessStandardBlock[]
+  institutionShort?: string
+}
 
 /**
  * UIAble "Disciplined Process" split: numbered 4-step research workflow on the
  * left paired with an academic standards checklist card on the right.
  */
-export function MethodologySection() {
+export function MethodologySection({
+  workflow = defaultResearchWorkflow,
+  standards = defaultProcessStandards,
+  institutionShort = staticProfile.institutionShort,
+}: MethodologySectionProps) {
   return (
     <section
       id="methodology"
@@ -34,11 +50,11 @@ export function MethodologySection() {
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
           {/* Left: numbered 01–04 roadmap */}
           <ol className="space-y-0 lg:col-span-7">
-            {researchWorkflow.map((item, index) => {
-              const isLast = index === researchWorkflow.length - 1
+            {workflow.map((item, index) => {
+              const isLast = index === workflow.length - 1
               return (
                 <li
-                  key={item.step}
+                  key={`${item.step}:${item.title}`}
                   className="relative flex gap-5 pb-8 last:pb-0"
                 >
                   {!isLast && (
@@ -88,13 +104,13 @@ export function MethodologySection() {
                   </CardTitle>
                   <p className="text-sm leading-relaxed text-muted-foreground">
                     Principles reflected across research, peer review, and
-                    departmental teaching at AIKTC.
+                    departmental teaching at {institutionShort}.
                   </p>
                 </div>
               </CardHeader>
               <CardContent>
                 <ul className="space-y-5">
-                  {processStandards.map((standard) => (
+                  {standards.map((standard) => (
                     <li key={standard.title} className="flex items-start gap-3">
                       <CheckCircle2Icon
                         aria-hidden="true"

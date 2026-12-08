@@ -235,7 +235,7 @@ describe("R2 environment helpers", () => {
   })
 
   it("keeps core server env (login/CRUD) independent of R2 configuration", () => {
-    const coreBase: NodeJS.ProcessEnv = {
+    const coreBase = {
       NODE_ENV: "test",
       DATABASE_URL: "postgres://localhost:5432/portfolio",
       DIRECT_URL: "postgres://localhost:5432/portfolio",
@@ -258,7 +258,7 @@ describe("R2 environment helpers", () => {
     expect(blanks.R2_ACCOUNT_ID).toBeUndefined()
     expect(blanks.R2_PUBLIC_URL).toBeUndefined()
 
-    const malformedSource: NodeJS.ProcessEnv = {
+    const malformedSource = {
       ...coreBase,
       ...validBase,
       R2_PUBLIC_URL: "not-a-url",

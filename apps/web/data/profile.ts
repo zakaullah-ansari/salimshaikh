@@ -8,7 +8,7 @@
  * profile URLs are supplied.
  */
 
-export type SocialPlatform = "scholar" | "linkedin"
+export type SocialPlatform = "scholar" | "linkedin" | "email" | "website"
 
 export interface SocialLink {
   platform: SocialPlatform
@@ -63,14 +63,17 @@ export interface Publication {
   publisher?: string
   year: number
   isReview: boolean
-  topics: PublicationTopic[]
+  /** Canonical `PublicationTopic`s plus any additional admin-managed topics. */
+  topics: string[]
   /**
    * Optional co-author list. Intentionally omitted because co-author metadata
    * was not included in the source brief; link out to Scholar for full records.
    */
   authors?: string[]
-  /** Direct Google Scholar title lookup for this exact publication. */
+  /** Direct Google Scholar title lookup (or verified DOI / publisher record URL). */
   scholarUrl: string
+  /** Truthful outbound CTA label for `scholarUrl` (Scholar vs DOI / venue record). */
+  recordLabel?: string
 }
 
 export type CourseCategory =
@@ -79,7 +82,8 @@ export type CourseCategory =
 export interface Course {
   id: string
   title: string
-  category: CourseCategory
+  /** Canonical `CourseCategory` or an admin-managed category label. */
+  category: string
 }
 
 function scholarTitleSearch(title: string): string {
@@ -237,10 +241,12 @@ export const researchAreas: readonly ResearchArea[] = [
   },
 ]
 
-export const publicationFilters: readonly {
-  value: PublicationTopic | "all"
+export interface PublicationFilter {
+  value: PublicationTopic | "all" | (string & {})
   label: string
-}[] = [
+}
+
+export const publicationFilters: readonly PublicationFilter[] = [
   { value: "all", label: "All Publications" },
   { value: "Dengue Prediction", label: "Dengue Prediction" },
   { value: "Recommender Systems", label: "Recommender Systems" },
@@ -434,10 +440,12 @@ export const academicCredentials: readonly string[] = [
   "Peer-reviewed work with Elsevier & Springer on dengue prediction and healthcare recommenders",
 ]
 
-export const processStandards: readonly {
+export interface ProcessStandardBlock {
   title: string
   description: string
-}[] = [
+}
+
+export const processStandards: readonly ProcessStandardBlock[] = [
   {
     title: "Peer-Reviewed Publication Venues",
     description:

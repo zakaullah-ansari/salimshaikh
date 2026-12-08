@@ -3,9 +3,26 @@ import { GraduationCapIcon } from "lucide-react"
 
 import { PublicationExplorer } from "@/components/publication-explorer"
 import { SectionHeading } from "@/components/section-heading"
-import { publications, scholarLink } from "@/data/profile"
+import {
+  publicationFilters as defaultPublicationFilters,
+  publications as defaultPublications,
+  scholarLink as defaultScholarLink,
+  type Publication,
+  type PublicationFilter,
+  type SocialLink,
+} from "@/data/profile"
 
-export function PublicationsSection() {
+interface PublicationsSectionProps {
+  publications?: readonly Publication[]
+  filters?: readonly PublicationFilter[]
+  scholarLink?: SocialLink
+}
+
+export function PublicationsSection({
+  publications = defaultPublications,
+  filters = defaultPublicationFilters,
+  scholarLink = defaultScholarLink,
+}: PublicationsSectionProps) {
   return (
     <section
       id="publications"
@@ -36,10 +53,11 @@ export function PublicationsSection() {
           >
             <GraduationCapIcon data-icon="inline-start" />
             Full Scholar Record
+            <span className="sr-only"> ({scholarLink.label})</span>
           </Button>
         </div>
 
-        <PublicationExplorer publications={publications} />
+        <PublicationExplorer publications={publications} filters={filters} />
 
         <p className="text-sm leading-relaxed text-muted-foreground">
           Co-author lists, DOIs, and citation metrics are maintained on each

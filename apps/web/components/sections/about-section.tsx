@@ -19,9 +19,37 @@ import {
 } from "lucide-react"
 
 import { SectionHeading } from "@/components/section-heading"
-import { academicStats, education, profile } from "@/data/profile"
+import {
+  academicStats as defaultStats,
+  education as defaultEducation,
+  profile as staticProfile,
+  type Education,
+} from "@/data/profile"
+import {
+  BASELINE_PROFILE_VIEW,
+  formatEducationYearRange,
+  type AcademicStat,
+  type PublicProfileView,
+} from "@/lib/public/view-model"
 
-export function AboutSection() {
+interface AboutSectionProps {
+  profile?: PublicProfileView
+  education?: readonly Education[]
+  stats?: readonly AcademicStat[]
+}
+
+export function AboutSection({
+  profile = BASELINE_PROFILE_VIEW,
+  education = defaultEducation,
+  stats = defaultStats,
+}: AboutSectionProps) {
+  const yearRange = formatEducationYearRange(education)
+  const locality = profile.locality.split(",")[0]?.trim() || profile.locality
+  const aboutDescription =
+    profile.role === staticProfile.role
+      ? `Associate Professor and Head of ${profile.departmentShort} at ${profile.institutionShort}, ${locality} — bridging foundational computer science education with ML research for healthcare.`
+      : `${profile.role} · ${profile.departmentShort} at ${profile.institutionShort}, ${locality} — bridging foundational computer science education with applied machine learning research.`
+
   return (
     <section
       id="about"
@@ -37,7 +65,7 @@ export function AboutSection() {
               eyebrow="About Me"
               title="Academic leadership grounded"
               mutedTitle="in applied machine learning."
-              description={`Associate Professor and Head of ${profile.departmentShort} at ${profile.institutionShort}, New Panvel — bridging foundational computer science education with ML research for healthcare.`}
+              description={aboutDescription}
             />
 
             <div className="space-y-5 text-base leading-relaxed text-muted-foreground">
@@ -99,12 +127,14 @@ export function AboutSection() {
                 <CardTitle className="font-heading text-xl font-semibold">
                   Education Journey
                 </CardTitle>
-                <Badge
-                  variant="secondary"
-                  className="h-auto rounded-full bg-primary-soft px-3 py-1 font-semibold text-primary-strong"
-                >
-                  2007 &ndash; 2024
-                </Badge>
+                {yearRange && (
+                  <Badge
+                    variant="secondary"
+                    className="h-auto rounded-full bg-primary-soft px-3 py-1 font-semibold text-primary-strong"
+                  >
+                    {yearRange}
+                  </Badge>
+                )}
               </div>
               <p className="text-sm text-muted-foreground">
                 Progressive specialization from IT to ML-driven healthcare.
@@ -112,73 +142,83 @@ export function AboutSection() {
             </CardHeader>
 
             <CardContent>
-              <ol className="space-y-8">
-                {education.map((item, index) => {
-                  const isLast = index === education.length - 1
-                  const Icon = item.isDoctorate
-                    ? GraduationCapIcon
-                    : BookOpenIcon
+              {education.length === 0 ? (
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Verified degree records will appear here once published.
+                </p>
+              ) : (
+                <ol className="space-y-8">
+                  {education.map((item, index) => {
+                    const isLast = index === education.length - 1
+                    const Icon = item.isDoctorate
+                      ? GraduationCapIcon
+                      : BookOpenIcon
 
-                  return (
-                    <li key={item.id} className="relative ps-11">
-                      {!isLast && (
+                    return (
+                      <li key={item.id} className="relative ps-11">
+                        {!isLast && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute start-4 top-9 bottom-[-2rem] w-px bg-border"
+                          />
+                        )}
                         <span
                           aria-hidden="true"
-                          className="absolute start-4 top-9 bottom-[-2rem] w-px bg-border"
-                        />
-                      )}
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "absolute start-0 top-0.5 flex size-8 items-center justify-center rounded-full ring-4 ring-card",
-                          item.isDoctorate
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-primary-soft text-primary-strong"
-                        )}
-                      >
-                        <Icon className="size-4" />
-                      </span>
+                          className={cn(
+                            "absolute start-0 top-0.5 flex size-8 items-center justify-center rounded-full ring-4 ring-card",
+                            item.isDoctorate
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-primary-soft text-primary-strong"
+                          )}
+                        >
+                          <Icon className="size-4" />
+                        </span>
 
-                      <div className="space-y-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge
-                            variant={item.isDoctorate ? "default" : "secondary"}
-                            className="h-auto rounded-full px-2.5 py-0.5 font-semibold"
-                          >
-                            {item.degree}
-                          </Badge>
-                          <span className="text-sm font-medium text-muted-foreground">
-                            {item.awardedOn
-                              ? `Awarded ${item.awardedOn}`
-                              : item.year}
-                          </span>
-                        </div>
-                        <h3 className="font-heading text-base font-semibold text-foreground">
-                          {item.field}
-                        </h3>
-                        <p className="text-sm text-muted-foreground">
-                          {item.institution}
-                        </p>
-
-                        {item.thesis && (
-                          <div className="mt-3 rounded-2xl bg-muted/80 p-4">
-                            <p className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold text-primary-strong">
-                              <AwardIcon
-                                aria-hidden="true"
-                                className="size-3.5"
-                              />
-                              Doctoral Thesis
-                            </p>
-                            <p className="text-sm leading-relaxed text-foreground/85 italic">
-                              &ldquo;{item.thesis}&rdquo;
-                            </p>
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge
+                              variant={
+                                item.isDoctorate ? "default" : "secondary"
+                              }
+                              className="h-auto rounded-full px-2.5 py-0.5 font-semibold"
+                            >
+                              {item.degree}
+                            </Badge>
+                            <span className="text-sm font-medium text-muted-foreground">
+                              {item.awardedOn
+                                ? `Awarded ${item.awardedOn}`
+                                : item.year}
+                            </span>
                           </div>
-                        )}
-                      </div>
-                    </li>
-                  )
-                })}
-              </ol>
+                          <h3 className="font-heading text-base font-semibold text-foreground">
+                            {item.field}
+                          </h3>
+                          <p className="text-sm text-muted-foreground">
+                            {item.institution}
+                          </p>
+
+                          {item.thesis && (
+                            <div className="mt-3 rounded-2xl bg-muted/80 p-4">
+                              <p className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold text-primary-strong">
+                                <AwardIcon
+                                  aria-hidden="true"
+                                  className="size-3.5"
+                                />
+                                {item.isDoctorate
+                                  ? "Doctoral Thesis"
+                                  : "Thesis"}
+                              </p>
+                              <p className="text-sm leading-relaxed text-foreground/85 italic">
+                                &ldquo;{item.thesis}&rdquo;
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ol>
+              )}
 
               <div className="mt-8 flex items-start gap-3 rounded-2xl border border-primary/15 bg-primary-soft/60 p-4">
                 <Building2Icon
@@ -200,36 +240,47 @@ export function AboutSection() {
         </div>
 
         {/* UIAble stat band — strictly derived facts on deep emerald */}
-        <div className="relative isolate overflow-hidden rounded-3xl bg-primary-deep px-6 py-8 text-primary-foreground shadow-sm sm:px-10 sm:py-10">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -end-20 -top-24 size-72 rounded-full border-[32px] border-white/6"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -start-16 -bottom-24 size-56 rounded-full bg-white/5 blur-2xl"
-          />
-          <dl className="relative grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
-            {academicStats.map((stat) => (
-              <div
-                key={stat.label}
-                className="flex flex-col gap-1.5 text-center sm:text-start lg:border-s lg:border-white/15 lg:ps-8 lg:first:border-s-0 lg:first:ps-0"
-              >
-                <dt className="order-2 text-sm font-semibold text-white">
-                  {stat.label}
-                </dt>
-                <dd className="contents">
-                  <span className="order-1 font-heading text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-                    {stat.value}
-                  </span>
-                  <span className="order-3 text-xs leading-relaxed text-white/85">
-                    {stat.detail}
-                  </span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+        {stats.length > 0 && (
+          <div className="relative isolate overflow-hidden rounded-3xl bg-primary-deep px-6 py-8 text-primary-foreground shadow-sm sm:px-10 sm:py-10">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -end-20 -top-24 size-72 rounded-full border-[32px] border-white/6"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -start-16 -bottom-24 size-56 rounded-full bg-white/5 blur-2xl"
+            />
+            <dl
+              className={cn(
+                "relative grid grid-cols-1 gap-x-6 gap-y-8 min-[420px]:grid-cols-2",
+                stats.length === 4
+                  ? "lg:grid-cols-4"
+                  : stats.length === 3
+                    ? "lg:grid-cols-3"
+                    : "lg:grid-cols-2"
+              )}
+            >
+              {stats.map((stat) => (
+                <div
+                  key={stat.label}
+                  className="flex min-w-0 flex-col gap-1.5 text-center sm:text-start lg:border-s lg:border-white/15 lg:ps-8 lg:first:border-s-0 lg:first:ps-0"
+                >
+                  <dt className="order-2 text-sm font-semibold text-white">
+                    {stat.label}
+                  </dt>
+                  <dd className="contents">
+                    <span className="order-1 font-heading text-4xl font-semibold tracking-tight text-white sm:text-5xl">
+                      {stat.value}
+                    </span>
+                    <span className="order-3 text-xs leading-relaxed break-words text-white/85">
+                      {stat.detail}
+                    </span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
       </div>
     </section>
   )

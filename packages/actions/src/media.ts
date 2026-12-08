@@ -43,9 +43,11 @@ import {
 } from "./_server"
 import { getMediaStorageDeps } from "./_server/media-runtime"
 
-const MEDIA_ADMIN_PATHS = ["/admin/media", "/admin/audit"] as const
+const MEDIA_ADMIN_PATHS = ["/admin/media", "/admin/audit", "/"] as const
 /** Editing/trashing media can change alt text or availability on public pages. */
 const MEDIA_DEPENDENT_TAGS = [
+  CACHE_TAGS.media,
+  CACHE_TAGS.home,
   CACHE_TAGS.profile,
   CACHE_TAGS.settings,
   CACHE_TAGS.articles,

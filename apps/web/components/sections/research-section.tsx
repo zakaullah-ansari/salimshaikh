@@ -24,10 +24,11 @@ import {
 import { ResearchVisualDiagram } from "@/components/research-visuals"
 import { SectionHeading } from "@/components/section-heading"
 import {
-  profile,
-  publications,
-  researchAreas,
-  type PublicationTopic,
+  profile as defaultProfile,
+  publications as defaultPublications,
+  researchAreas as defaultResearchAreas,
+  type Publication,
+  type ResearchArea,
   type ResearchIcon,
 } from "@/data/profile"
 
@@ -40,17 +41,27 @@ const researchIcons: Record<ResearchIcon, LucideIcon> = {
   watch: WatchIcon,
 }
 
-const relatedTopics: Record<string, PublicationTopic[]> = {
+const relatedTopics: Record<string, string[]> = {
   "dengue-prediction": ["Dengue Prediction"],
   "healthcare-recommender": ["Recommender Systems"],
   "wearable-monitoring": ["IoT & Wearables"],
+}
+
+interface ResearchSectionProps {
+  areas?: readonly ResearchArea[]
+  publications?: readonly Publication[]
+  collaborationNote?: string
 }
 
 /**
  * UIAble "Core Specialization" asymmetric bento grid adapted to Maia tokens.
  * Layout balances to full rows at 1-col (mobile), 2-col (md) and 3-col (lg).
  */
-export function ResearchSection() {
+export function ResearchSection({
+  areas = defaultResearchAreas,
+  publications = defaultPublications,
+  collaborationNote = defaultProfile.collaborationNote,
+}: ResearchSectionProps) {
   return (
     <section
       id="research"
@@ -78,9 +89,10 @@ export function ResearchSection() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {researchAreas.map((area) => {
-            const Icon = researchIcons[area.icon]
-            const topics = relatedTopics[area.id] ?? []
+          {areas.map((area) => {
+            const Icon: LucideIcon =
+              researchIcons[area.icon as ResearchIcon] ?? BrainIcon
+            const topics = relatedTopics[area.id] ?? area.tags
             const relatedPubs = publications.filter((pub) =>
               pub.topics.some((topic) => topics.includes(topic))
             )
@@ -176,7 +188,7 @@ export function ResearchSection() {
             </CardHeader>
             <CardContent className="flex flex-1 flex-col justify-between gap-6">
               <p className="text-sm leading-relaxed text-white/90">
-                {profile.collaborationNote}
+                {collaborationNote}
               </p>
               <Button
                 variant="secondary"
