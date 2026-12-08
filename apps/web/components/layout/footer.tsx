@@ -1,9 +1,11 @@
 import Link from "next/link"
 import { Button } from "@workspace/ui/components/button"
 import { Separator } from "@workspace/ui/components/separator"
-import { GraduationCapIcon } from "lucide-react"
 
-import { LinkedInIcon } from "@/components/brand-icons"
+import {
+  SocialPlatformIcon,
+  socialAnchorProps,
+} from "@/components/social-links"
 import {
   linkedInLink as defaultLinkedInLink,
   navigation as defaultNavigation,
@@ -22,6 +24,10 @@ interface FooterProps {
   scholarLink?: SocialLink
   linkedInLink?: SocialLink | null
 }
+
+/** Shared 36px Maia surface for footer social actions in light & dark. */
+const socialSurfaceClass =
+  "h-9 rounded-full border-foreground/10 bg-muted/50 text-foreground/85 shadow-xs hover:border-primary/25 hover:bg-primary-soft hover:text-primary-strong"
 
 export function Footer({
   profile = BASELINE_PROFILE_VIEW,
@@ -60,7 +66,7 @@ export function Footer({
 
           <nav
             aria-label="Footer navigation"
-            className="flex flex-wrap gap-x-2 gap-y-1"
+            className="flex flex-wrap gap-x-2 gap-y-1 md:justify-center md:pt-1"
           >
             {navigation.map((item) => (
               <Link
@@ -73,43 +79,50 @@ export function Footer({
             ))}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <nav
+            aria-label="Social profiles"
+            className="flex items-center gap-2 md:pt-0.5"
+          >
             <Button
               variant="outline"
               size="sm"
               render={
                 <a
                   href={scholarLink.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Google Scholar"
+                  {...socialAnchorProps(scholarLink)}
+                  aria-label={scholarLink.label || "Google Scholar"}
                 />
               }
-              className="rounded-full"
+              className={`${socialSurfaceClass} gap-1.5 ps-3 pe-3.5`}
               nativeButton={false}
             >
-              <GraduationCapIcon data-icon="inline-start" />
+              <SocialPlatformIcon
+                platform={scholarLink.platform}
+                className="size-4"
+              />
               Scholar
             </Button>
             {linkedInLink && (
               <Button
                 variant="outline"
-                size="icon-sm"
+                size="icon"
                 render={
                   <a
                     href={linkedInLink.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    {...socialAnchorProps(linkedInLink)}
                     aria-label={linkedInLink.label || "LinkedIn"}
                   />
                 }
-                className="rounded-full"
+                className={socialSurfaceClass}
                 nativeButton={false}
               >
-                <LinkedInIcon />
+                <SocialPlatformIcon
+                  platform={linkedInLink.platform}
+                  className="size-4"
+                />
               </Button>
             )}
-          </div>
+          </nav>
         </div>
 
         <Separator className="my-6 bg-border/80" />

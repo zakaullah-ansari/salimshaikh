@@ -12,6 +12,7 @@ import {
   HeartPulseIcon,
   MapPinIcon,
   SparklesIcon,
+  type LucideIcon,
 } from "lucide-react"
 
 import {
@@ -67,14 +68,14 @@ export function HeroSection({
       aria-labelledby="hero-heading"
       className="relative overflow-hidden px-4 pt-8 pb-16 sm:px-6 sm:pt-12 sm:pb-20 lg:px-8 lg:pt-14"
     >
-      {/* Maia depth: oversized soft blurred gradient halos behind the hero */}
+      {/* Maia depth: one soft blurred halo per side, kept behind all content */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -start-32 -top-32 -z-10 size-[30rem] rounded-full bg-primary/12 blur-3xl dark:bg-primary/8"
+        className="pointer-events-none absolute -start-32 -top-32 -z-10 size-[28rem] rounded-full bg-primary/10 blur-3xl dark:bg-primary/[0.07]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -end-24 top-16 -z-10 size-[26rem] rounded-full bg-chart-1/25 blur-3xl dark:bg-chart-2/10"
+        className="pointer-events-none absolute -end-24 top-16 -z-10 size-[24rem] rounded-full bg-chart-1/15 blur-3xl dark:bg-chart-2/[0.07]"
       />
 
       <div className="mx-auto max-w-7xl">
@@ -198,44 +199,52 @@ export function HeroSection({
             )}
           </div>
 
-          {/* Right: UIAble portrait/identity stage with floating glass credential badges */}
-          <div className="relative mx-auto w-full max-w-md lg:col-span-5 lg:max-w-none">
-            {/* rounded-3xl gradient blur halo */}
-            <div
-              aria-hidden="true"
-              className="absolute -inset-3 rounded-3xl bg-linear-to-br from-primary/25 via-primary-soft to-chart-1/25 opacity-80 blur-2xl"
-            />
+          {/* Right: identity stage + non-overlapping credential highlights */}
+          <div className="mx-auto flex w-full max-w-md flex-col gap-4 lg:col-span-5 lg:max-w-none">
+            <div className="relative overflow-hidden rounded-3xl border border-foreground/8 bg-linear-to-b from-primary-soft/70 via-card to-card p-5 shadow-xs sm:p-7 dark:from-primary-soft/35">
+              <div className="flex w-full items-center justify-start">
+                <Badge
+                  variant="outline"
+                  className="h-auto max-w-full gap-1.5 rounded-full border-foreground/10 bg-card px-3 py-1 text-xs shadow-xs"
+                >
+                  <MapPinIcon
+                    aria-hidden="true"
+                    className="size-3 shrink-0 text-primary-strong"
+                  />
+                  <span className="truncate">{profile.locality}</span>
+                </Badge>
+              </div>
 
-            <div className="relative overflow-hidden rounded-3xl bg-linear-to-b from-primary-soft via-card to-card p-6 shadow-sm ring-1 ring-foreground/10 sm:p-8">
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-64 bg-dotted-grid [mask-image:linear-gradient(to_bottom,black,transparent)] opacity-60"
-              />
-              {/* Concentric academic seal rings */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute start-1/2 top-44 size-64 -translate-x-1/2 rounded-full border border-primary/15 rtl:translate-x-1/2"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute start-1/2 top-56 size-40 -translate-x-1/2 rounded-full border border-primary/20 bg-primary/5 rtl:translate-x-1/2"
-              />
-
-              <div className="relative flex min-h-[24rem] flex-col items-center justify-between gap-8">
-                <div className="flex w-full items-center justify-start gap-2">
-                  <Badge
-                    variant="outline"
-                    className="h-auto gap-1.5 rounded-full bg-card/90 px-3 py-1 backdrop-blur"
+              <div className="mt-6 flex flex-col items-center gap-5 text-center">
+                {/*
+                 * Orbit tracks live ONLY inside this fixed square, concentric
+                 * with the medallion — they can never drift behind name/role
+                 * text or collide with the thesis capsule when copy wraps.
+                 */}
+                <div className="relative flex size-44 shrink-0 items-center justify-center sm:size-48">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-full border border-dashed border-primary/25 dark:border-primary-strong/25"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-3.5 rounded-full border border-primary/12 bg-primary-soft/45 dark:border-primary-strong/15 dark:bg-primary-soft/25"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 flex items-start justify-center"
                   >
-                    <MapPinIcon aria-hidden="true" className="size-3" />
-                    {profile.locality}
-                  </Badge>
-                </div>
+                    <span className="size-2.5 -translate-y-1/2 rounded-full bg-primary ring-4 ring-card" />
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 flex items-end justify-center"
+                  >
+                    <span className="size-1.5 translate-y-1/2 rounded-full bg-primary/45 ring-2 ring-card" />
+                  </div>
 
-                {/* Central portrait medallion (uploaded avatar) or monogram fallback */}
-                <div className="relative flex flex-col items-center gap-4 py-6 text-center">
                   {profile.avatar ? (
-                    <div className="relative size-28 overflow-hidden rounded-full bg-card shadow-md ring-8 ring-card/60">
+                    <div className="relative size-24 overflow-hidden rounded-full border border-primary/15 bg-card shadow-md ring-4 ring-card sm:size-28">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={profile.avatar.url}
@@ -250,78 +259,66 @@ export function HeroSection({
                   ) : (
                     <div
                       aria-hidden="true"
-                      className="flex size-28 items-center justify-center rounded-full bg-card font-heading text-4xl font-semibold tracking-tight text-primary-strong shadow-md ring-8 ring-card/60"
+                      className="relative flex size-24 items-center justify-center rounded-full border border-primary/15 bg-card font-heading text-3xl font-semibold tracking-tight text-primary-strong shadow-md ring-4 ring-card sm:size-28 sm:text-4xl"
                     >
                       {profile.monogram}
                     </div>
                   )}
-                  <div className="space-y-1">
-                    <p className="font-heading text-2xl font-semibold tracking-tight text-foreground">
-                      {profile.name}
-                    </p>
-                    <p className="text-sm font-medium text-primary-strong">
-                      {profile.role}
-                    </p>
-                    <p className="mx-auto max-w-[16rem] text-xs leading-relaxed text-muted-foreground">
-                      {profile.departmentShort} &middot; {profile.institution}
-                    </p>
-                  </div>
                 </div>
 
-                {/* Bottom glass nameplate / thesis capsule */}
-                {phd?.thesis && (
-                  <div className="w-full rounded-2xl border border-foreground/8 bg-card/85 p-4 text-start backdrop-blur-sm">
-                    <p className="mb-1 text-[11px] font-semibold tracking-wider text-primary-strong uppercase">
-                      {phd.isDoctorate ? "Doctoral Thesis" : "Thesis"}
-                      {phd.awardedOn ? <> &middot; {phd.awardedOn}</> : null}
-                    </p>
-                    <p className="line-clamp-2 text-xs leading-relaxed text-foreground/90 italic">
-                      &ldquo;{phd.thesis}&rdquo;
-                    </p>
-                  </div>
-                )}
+                <div className="w-full max-w-xs space-y-1.5">
+                  <p className="font-heading text-xl font-semibold tracking-tight text-balance break-words text-foreground sm:text-2xl">
+                    {profile.name}
+                  </p>
+                  <p className="text-sm leading-snug font-medium text-balance text-primary-strong">
+                    {profile.role}
+                  </p>
+                  <p className="mx-auto max-w-[18rem] text-xs leading-relaxed text-pretty break-words text-muted-foreground">
+                    {profile.departmentShort} &middot; {profile.institution}
+                  </p>
+                </div>
               </div>
+
+              {phd?.thesis && (
+                <div className="mt-6 w-full rounded-2xl border border-foreground/8 bg-card p-4 text-start shadow-xs dark:bg-muted/25">
+                  <p className="mb-1 text-[11px] font-semibold tracking-wider text-primary-strong uppercase">
+                    {phd.isDoctorate ? "Doctoral Thesis" : "Thesis"}
+                    {phd.awardedOn ? <> &middot; {phd.awardedOn}</> : null}
+                  </p>
+                  <p className="line-clamp-3 text-xs leading-relaxed text-foreground/90 italic">
+                    &ldquo;{phd.thesis}&rdquo;
+                  </p>
+                </div>
+              )}
             </div>
 
-            {/* Floating glass badge 1 — top end: highest / doctoral credential */}
-            {doctorateBadge && (
-              <div className="absolute -end-2 -top-5 z-10 hidden max-w-[15rem] animate-float-slow items-center gap-2.5 rounded-2xl border border-foreground/8 bg-card/95 px-3.5 py-2.5 shadow-md backdrop-blur-md sm:flex lg:-end-4">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
-                  <AwardIcon aria-hidden="true" className="size-4.5" />
-                </span>
-                <span className="min-w-0 text-start leading-tight">
-                  <span className="block text-xs font-semibold text-foreground">
-                    {doctorateBadge.title}
-                  </span>
-                  <span className="block text-[11px] text-muted-foreground">
-                    {doctorateBadge.subtitle}
-                  </span>
-                </span>
-              </div>
-            )}
-
-            {/* Floating glass badge 2 — bottom start: latest selected publication */}
-            {publicationBadge && (
-              <div className="absolute -start-2 -bottom-6 z-10 hidden max-w-[16rem] animate-float-delayed items-center gap-2.5 rounded-2xl border border-foreground/8 bg-card/95 px-3.5 py-2.5 shadow-md backdrop-blur-md sm:flex lg:-start-5">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
-                  <HeartPulseIcon aria-hidden="true" className="size-4.5" />
-                </span>
-                <span className="min-w-0 text-start leading-tight">
-                  <span className="block text-xs font-semibold text-foreground">
-                    {publicationBadge.title}
-                  </span>
-                  <span className="block text-[11px] text-muted-foreground">
-                    {publicationBadge.subtitle}
-                  </span>
-                </span>
-              </div>
+            {(doctorateBadge || publicationBadge) && (
+              <ul
+                aria-label="Academic highlights"
+                className="grid grid-cols-1 items-stretch gap-3 min-[420px]:grid-cols-2"
+              >
+                {doctorateBadge && (
+                  <HeroHighlightCard
+                    icon={AwardIcon}
+                    title={doctorateBadge.title}
+                    subtitle={doctorateBadge.subtitle}
+                  />
+                )}
+                {publicationBadge && (
+                  <HeroHighlightCard
+                    icon={HeartPulseIcon}
+                    title={publicationBadge.title}
+                    subtitle={publicationBadge.subtitle}
+                  />
+                )}
+              </ul>
             )}
           </div>
         </div>
 
         {/* UIAble affiliation / venue strip */}
         {affiliationStrip.length > 0 && (
-          <div className="mt-16 rounded-3xl border border-foreground/8 bg-card px-6 py-6 shadow-xs sm:px-8 lg:mt-20">
+          <div className="mt-12 rounded-3xl border border-foreground/8 bg-card px-6 py-6 shadow-xs sm:px-8 lg:mt-14">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-8">
               <div className="shrink-0 space-y-1 lg:w-48">
                 <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-foreground uppercase">
@@ -335,7 +332,7 @@ export function HeroSection({
                   Institutions &amp; peer-reviewed publishers
                 </p>
               </div>
-              <ul className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:flex-1 lg:justify-between lg:gap-2">
+              <ul className="flex flex-wrap items-center gap-2 lg:flex-1">
                 {affiliationStrip.map((mark) => (
                   <li
                     key={`${mark.kind}:${mark.name}`}
@@ -343,7 +340,7 @@ export function HeroSection({
                   >
                     <span
                       title={mark.kind}
-                      className="inline-flex items-center rounded-full bg-muted/70 px-3 py-1.5 text-xs font-medium text-foreground/80 lg:bg-transparent lg:px-1.5 lg:font-semibold"
+                      className="inline-flex items-center rounded-full bg-muted/60 px-3 py-1.5 text-xs font-medium text-foreground/80 ring-1 ring-foreground/5"
                     >
                       {mark.name}
                     </span>
@@ -355,6 +352,35 @@ export function HeroSection({
         )}
       </div>
     </section>
+  )
+}
+
+function HeroHighlightCard({
+  icon: Icon,
+  title,
+  subtitle,
+}: {
+  icon: LucideIcon
+  title: string
+  subtitle: string
+}) {
+  return (
+    <li className="flex h-full items-center gap-3 rounded-2xl border border-foreground/8 bg-card p-3.5 shadow-xs">
+      <span
+        aria-hidden="true"
+        className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong"
+      >
+        <Icon className="size-4.5" />
+      </span>
+      <span className="min-w-0 flex-1 text-start">
+        <span className="block text-xs leading-snug font-semibold break-words text-foreground">
+          {title}
+        </span>
+        <span className="mt-0.5 block text-[11px] leading-snug break-words text-muted-foreground">
+          {subtitle}
+        </span>
+      </span>
+    </li>
   )
 }
 
