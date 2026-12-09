@@ -36,12 +36,12 @@ The product needs money to be a business, not a hobby — but billing is a minef
 
 **Price hypothesis (to validate with the pilot; grounded in provider fee math):**
 
-| Plan                     | Price (hypothesis)                                                                                                           | Includes                                                                                                                                               |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Scholar Free**         | $0                                                                                                                           | 1 workspace, 1 subdomain (`name.<product>.com`), default Maia theme, published sections, "Powered by" footer link, sitemap/robots/OG/RSS included      |
-| **Scholar Pro**          | **$9/mo (USD); ₹799–999/mo (INR presentment)** — floor is Paddle's 5% + 50¢: at $9 the fee is ≈10.5%; at $5 it would be ≈15% | Custom domain, all 3+ launch themes, remove branding, ORCID/DOI auto-population, per-article OG, per-tenant analytics opt-in, priority support         |
-| **Scholar Pro (annual)** | $90/yr (≈ 2 months free)                                                                                                     | Same as Pro; improves cash-flow timing against Paddle's monthly payout lag                                                                             |
-| **Institution**          | custom (per faculty/seat)                                                                                                    | v1 stays single-admin-per-tenant; institution = volume license + shared branding theme + SLA; sales-negotiated with founder on email, never self-serve |
+| Plan                     | Price (hypothesis)                                                                                                           | Includes                                                                                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Scholar Free**         | $0                                                                                                                           | 1 workspace, 1 subdomain (`name.<product>.com`), default Maia theme, published sections, "Powered by" footer link, sitemap/robots/OG/RSS included                      |
+| **Scholar Pro**          | **$9/mo (USD); ₹799–999/mo (INR presentment)** — floor is Paddle's 5% + 50¢: at $9 the fee is ≈10.5%; at $5 it would be ≈15% | Custom domain, all 3+ launch themes, remove branding, OpenAlex publication import (CC0), ORCID iD badge, per-article OG, per-tenant analytics opt-in, priority support |
+| **Scholar Pro (annual)** | $90/yr (≈ 2 months free)                                                                                                     | Same as Pro; improves cash-flow timing against Paddle's monthly payout lag                                                                                             |
+| **Institution**          | custom (per faculty/seat)                                                                                                    | v1 stays single-admin-per-tenant; institution = volume license + shared branding theme + SLA; sales-negotiated with founder on email, never self-serve                 |
 
 Academic discount: 50% off Pro with a verified `.ac.*` / `.edu` / `.ac.in` email — manual coupon codes initially, automated verification later. **Never** paywall content that already exists in the wild or this repository's baseline.
 
@@ -51,7 +51,7 @@ Academic discount: 50% off Pro with a verified `.ac.*` / `.edu` / `.ac.in` email
 // packages/schemas (or services/entitlements.ts)
 export const PLAN_FEATURES = {
   free: ["subdomain", "theme:maia", "sitemap", "robots", "og:default", "rss", "branding"],
-  pro:  ["custom_domain", "theme:*", "branding:none", "orcid_import", "doi_linking",
+  pro:  ["custom_domain", "theme:*", "branding:none", "openalex_import", "doi_linking",
          "analytics:privacy", "rss", "og:article", "support:priority"],
 } as const
 export function hasFeature(plan: TenantPlan, feature: Feature) { … }

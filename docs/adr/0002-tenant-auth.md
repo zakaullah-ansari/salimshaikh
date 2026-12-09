@@ -35,7 +35,7 @@ SaaS needs: self-service signup or invite, password reset, optional SSO, per-ten
   4. `requestEmailChange` — out of scope v1.
 - Verification/reset tokens: 256-bit random, SHA-256 at rest, single-use (`consumed_at`), 30-min TTL, table `auth_tokens(kind, token_hash, admin_id, expires_at, consumed_at)` — audit rows for issue/consume/fail events.
 - Tenant context derived from the session; `requireAdmin` becomes `requireTenantAdmin` returning `{ actor, tenantId }`; every service signature takes `tenantId` first-class.
-- Email: Resend (or SES fallback) behind `mailer` port with dev console transport; templates = plain text + minimal HTML, no images, deliverability first (SPF/DKIM/DMARC for the sending domain).
+- Email: Resend (verified 2026-12-09: **free tier = 3,000 transactional emails/month + 1 custom domain**, no card required — sufficient for verify/reset volume in v1; Pro at ~$20/mo adds 50k/mo + multiple domains when needed) behind a `mailer` port with dev console transport; templates = plain text + minimal HTML, no images, deliverability first (SPF/DKIM/DMARC for the sending domain). All auth writes are single-statement transactions — compatible with Neon's pooled connection (no session state, no advisory locks in auth paths).
 - **Enumeration posture:** identical responses & timing floors for unknown emails/tenants (login already verifies against a dummy hash — extend the same discipline to reset/signup).
 - **Abuse controls:** per-IP and per-email sliding-window limits on signup/reset (5/hr), global signup circuit breaker (e.g. 100 signups/day default) to blunt drive-by abuse; captcha (Turnstile) only if/when abuse appears — not preemptively.
 

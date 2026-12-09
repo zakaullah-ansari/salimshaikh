@@ -43,6 +43,7 @@ The temptation after Perfection v1 is to start the multi-tenant build immediatel
 ## What the pilot explicitly does NOT require
 
 - No billing code (ADR-0003), no tenant model (ADR-0001), no signup flow (ADR-0002), no themes (ADR-0004). Manual deployment proves value; code proves nothing until value is proven.
+- No ORCID Public API calls anywhere in the pilot or the product (terms prohibit use in revenue-generating products without ORCID membership); publication import, when added, uses CC0 OpenAlex — or stays manual.
 - No marketing site beyond a private one-pager with the flagship screenshot + pilot testimonials (if any).
 
 ## Consequences

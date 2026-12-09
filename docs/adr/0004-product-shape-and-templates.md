@@ -5,14 +5,15 @@
 
 ## Context
 
-An academic portfolio SaaS wins on identity and trust, not on feature count. Every S-tier adjacent product (read.cv, Personal.xyz, Notion personal sites) pairs a **narrow opinion** with an **elevated default aesthetic**. Our unfair advantage is already in-tree: the Maia design system, verified-facts seed philosophy, published-only SEO surfaces, and a working single-tenant implementation.
+An academic portfolio SaaS wins on identity and trust, not on feature count. The cautionary tale is recent and verified (2026-12-09): **read.cv was acquired by Perplexity (2025-01) and fully shut down 2025-05-16**, and **Bento followed in 2026-02** — three of the most polished personal-profile products died within 18 months, none of them neglected. The lesson that shapes this ADR set: _your academic identity must not live on a platform that can vanish._ Owning the domain, the data export, and the billing rails is positioning, not just hygiene. Our unfair advantage is already in-tree: the Maia design system, verified-facts seed philosophy, published-only SEO surfaces, and a working single-tenant implementation.
 
 ## Decision
 
 ### 1. Tenancy exposure: subdomains + custom domains (never path-based)
 
-- `<slug>.<product-domain>` provisioned at signup (DNS: wildcard `*.<product-domain>` → Vercel).
-- **Custom domain** = first-class Pro feature: tenant adds `www.example.com` or bare domain in Settings → CNAME + TXT verification via Vercel Domains API → automatic HTTPS; `custom_domain` row on tenant; middleware host resolution (ADR-0001); canonical/OG/sitemap/robots all derive from `NEXT_PUBLIC_SITE_URL`-equivalent per-tenant `site_url` (already the shape of `seo.ts` — generalize, don't rewrite).
+- `<slug>.<product-domain>` provisioned at signup via **Vercel for Platforms** (verified 2026-12-09): wildcard `*.<product-domain>` on the project → one wildcard certificate covers first-level subdomains; namespace needs Vercel's nameservers (or delegated cert validation). **Limits: Hobby ≤ 50 custom domains per project — pilot ships on Hobby; scale moves to Pro ($20/mo, inside the modest budget). Domain ops rate-limit: 100 adds/hour per team — queue, don't burst.**
+- **Custom domain** = first-class Pro feature: tenant adds `www.example.com` or bare domain in Settings → SDK `projectsAddProjectDomain` → read the DNS records the API returns (`domainsGetDomainConfig`, rank-1 entry) → poll until `misconfigured: false` → HTTPS auto-issues; `custom_domain` row on tenant; middleware host resolution (ADR-0001) with inbound `x-tenant-*` headers deleted at the edge; canonical/OG/sitemap/robots all derive from per-tenant `site_url` (already the shape of `seo.ts` — generalize, don't rewrite).
+- **Public Suffix List:** if tenants can publish content on our subdomains, submit the apex to the PSL so browsers isolate per-tenant cookies — cheap insurance and a real security boundary; do it at launch, not after the first cookie-leak report.
 - Fallback behavior: unverified/pending domain serves the subdomain with a friendly "connecting…" banner in admin only (never on the public site).
 - Email: each site shows owner's verified contact links only — **no** per-tenant email hosting, no contact-form mailboxing in v1 (anti-scope §4).
 
@@ -25,7 +26,7 @@ An academic portfolio SaaS wins on identity and trust, not on feature count. Eve
 
 ### 3. The five-minute onboarding (the only funnel that matters)
 
-1. Signup (name, email, password) → 2. workspace slug suggestion (from name, editable) → 3. Role/institution/tagline (defaults from nothing — inputs only, no scraping/fetching) → 4. Pick theme → 5. Site live at subdomain with the seeded **verified empty states** (explicit "not published yet" copy) and a guided checklist in admin: Portrait → Publications (or **Import from ORCID** — free public API, auto-fills verified DOI titles/venues; never invents what ORCID lacks) → One writing → Custom domain (Pro).
+1. Signup (name, email, password) → 2. workspace slug suggestion (from name, editable) → 3. Role/institution/tagline (defaults from nothing — inputs only, no scraping/fetching) → 4. Pick theme → 5. Site live at subdomain with the seeded **verified empty states** (explicit "not published yet" copy) and a guided checklist in admin: Portrait → Publications (or **Import via OpenAlex** — free, **CC0** licensed, commercial use allowed: `filter=author.orcid:<iD>` or by DOI; free key = $1/day budget, singleton lookups free; server-side only with cached results; never invents what the index lacks) → One writing → Custom domain (Pro). **ORCID iD itself is stored/displayed as a plain identity link** (sameAs in JSON-LD) — no API, no license issue. The **ORCID Public API is off the table for the commercial product**: its terms prohibit use "in connection with any revenue-generating product or service" without ORCID membership. Revisit only via ORCID membership; do not ship it quietly.
 
 - Success = tenant publishes one real artifact in week 1 (measured; the metric the whole business rides on).
 
@@ -33,7 +34,7 @@ An academic portfolio SaaS wins on identity and trust, not on feature count. Eve
 
 - No comments, likes, reactions, view counts displayed publicly, follower graphs, or "academic Twitter".
 - No newsletter system; RSS only.
-- No AI-generated content; ORCID import only reproduces _published_ records with DOIs.
+- No AI-generated content; OpenAlex import only reproduces _published_ records (CC0), never synthesizes new claims.
 - No multi-user/RBAC per tenant (Institution tier = license count + shared theme, not more roles).
 - No themes marketplace, no CSS injection, no drag-and-drop builder (a form is the editor — it always was).
 - No analytics beyond privacy-respecting aggregates (page views per article, referrer-less counts), opt-in.
@@ -61,4 +62,4 @@ Working names to evaluate: **Scholarium**, **Tenure**, **Seminary**, **Prooffoli
 
 - Onboarding stopwatch test: stranger clicks link → published site < 5 min (n=5 pilots in ADR-0005).
 - Theme token diff review: zero layout forks; every theme passes axe + 0px overflow + Lighthouse ≥ 95.
-- ORCID import fixture tests: handles missing DOIs, retracted-flagged works, duplicate merge by DOI.
+- OpenAlex import fixture tests: handles missing DOIs, retracted-flagged works, duplicate merge by DOI; ORCID Id stored as link only (no API calls in the commercial product).
