@@ -141,6 +141,7 @@ The seed creates missing baseline rows only (profile, settings, publications, sp
 ## Testing & verification
 
 - `pnpm test` — unit/contract suites for services (auth, sessions, CRUD, media pipeline, audit) and actions (invalidation tags, public selectors), DB-mocked throughout.
+- **CI** — `.github/workflows/ci.yml` runs on every push and on PRs to `main`: Prettier check, strict typecheck, ESLint, the full Vitest suite, and a production `pnpm build`. The pipeline requires **no secrets** — env validation is lazy at runtime, the Prisma client generates offline, and the production build prerenders against the committed baseline (with empty database-backed collections).
 - Type safety is enforced at three levels: zod (boundaries), `tsc --noEmit` (all workspaces), and typed public view-models.
 - End-to-end and axe-core accessibility verification are run against the production build during development (see commit history); the public contract invariants are: zero axe violations (light/dark), zero horizontal overflow at 360px, and no client JS required for content rendering.
 
