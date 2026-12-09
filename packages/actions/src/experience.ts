@@ -25,6 +25,7 @@ const handlers = createContentActionHandlers({
   entity: EXPERIENCE_ENTITY,
   cacheModule: "experience",
   basePath: "/admin/experience",
+  publicPaths: ["/experience"],
   getStore: () => createExperienceStore(),
   createItem: (actor, input) => createExperience(actor, input),
   updateItem: (actor, id, input) => updateExperience(actor, id, input),

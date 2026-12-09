@@ -11,7 +11,7 @@ import type {
 } from "@workspace/services"
 
 const mocks = vi.hoisted(() => ({
-  revalidatePath: vi.fn<(path: string) => void>(),
+  revalidatePath: vi.fn<(path: string, type?: "page" | "layout") => void>(),
   updateTag: vi.fn<(tag: string) => void>(),
   redirect: vi.fn<(url: string) => never>((url) => {
     throw Object.assign(new Error(`NEXT_REDIRECT:${url}`), {
@@ -380,6 +380,74 @@ describe("Step 11 createContentActionHandlers public cache/path invalidation", (
   })
 })
 
+describe("Step 12 createContentActionHandlers public paths invalidation", () => {
+  const setup = () => {
+    const store = createFakeFaqStore([makeRow()])
+    const handlers = createContentActionHandlers<
+      TestRow,
+      ReturnType<typeof faqInputSchema.parse>,
+      TestRow
+    >({
+      schema: faqInputSchema,
+      decodeForm: (fd) => ({
+        question: String(fd.get("question") ?? ""),
+        answer: String(fd.get("answer") ?? ""),
+        status: String(fd.get("status") ?? "DRAFT"),
+      }),
+      entity: "Faq",
+      cacheModule: "faqs",
+      basePath: "/admin/faqs",
+      publicPaths: ["/faqs", { path: "/faqs/[slug]", type: "page" }],
+      getStore: () => store,
+      createItem: async (_actor, input) =>
+        makeRow({
+          id: ITEM_ID_2,
+          ...input,
+          status: input.status as TestRow["status"],
+        }),
+      updateItem: async (_actor, id, input) => {
+        const before = makeRow({ id })
+        const after = { ...before, ...input } as TestRow
+        return { before, after }
+      },
+    })
+    return { handlers }
+  }
+
+  it("create expires public list + dynamic [slug] page via type:page revalidatePath", async () => {
+    const { handlers } = setup()
+    const fd = new FormData()
+    fd.set("question", "New public FAQ?")
+    fd.set("answer", "Verified answer.")
+    fd.set("status", "PUBLISHED")
+
+    await expectRedirect(handlers.createAction(null, fd))
+    expect(pathsCalled()).toEqual([
+      "/admin/faqs",
+      "/admin",
+      "/admin/audit",
+      "/",
+      "/faqs",
+      "/faqs/[slug]",
+    ])
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/faqs/[slug]", "page")
+  })
+
+  it("update expires the same public routes", async () => {
+    const { handlers } = setup()
+    const fd = new FormData()
+    fd.set("id", ITEM_ID)
+    fd.set("question", "Edited public FAQ?")
+    fd.set("answer", "Edited answer.")
+    fd.set("status", "PUBLISHED")
+
+    await expectRedirect(handlers.updateAction(null, fd))
+    expect(pathsCalled()).toContain("/faqs")
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/faqs/[slug]", "page")
+    expect(pathsCalled()).toContain(`/admin/faqs/${ITEM_ID}/edit`)
+  })
+})
+
 describe("Step 11 singleton save invalidation", () => {
   it("expires `/` alongside admin paths and home tag", async () => {
     const after = {
@@ -450,7 +518,16 @@ describe("Step 11 media metadata & lifecycle invalidation", () => {
       filename: "portrait.png",
     })
     expect(result.ok).toBe(true)
-    expect(pathsCalled()).toEqual(["/admin/media", "/admin/audit", "/"])
+    expect(pathsCalled()).toEqual([
+      "/admin/media",
+      "/admin/audit",
+      "/",
+      "/articles",
+      "/articles/[slug]",
+      "/blogs",
+      "/blogs/[slug]",
+      "/certifications",
+    ])
     expect(tagsCalled()).toEqual(expect.arrayContaining(expectedMediaTags))
   })
 
@@ -504,7 +581,16 @@ describe("Step 11 media metadata & lifecycle invalidation", () => {
       confirmFilename: "portrait.png",
     })
     expect(result.ok).toBe(true)
-    expect(pathsCalled()).toEqual(["/admin/media", "/admin/audit", "/"])
+    expect(pathsCalled()).toEqual([
+      "/admin/media",
+      "/admin/audit",
+      "/",
+      "/articles",
+      "/articles/[slug]",
+      "/blogs",
+      "/blogs/[slug]",
+      "/certifications",
+    ])
     expect(tagsCalled()).toEqual(expect.arrayContaining(expectedMediaTags))
   })
 })

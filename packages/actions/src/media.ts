@@ -43,7 +43,17 @@ import {
 } from "./_server"
 import { getMediaStorageDeps } from "./_server/media-runtime"
 
-const MEDIA_ADMIN_PATHS = ["/admin/media", "/admin/audit", "/"] as const
+const MEDIA_ADMIN_PATHS = [
+  "/admin/media",
+  "/admin/audit",
+  "/",
+  // Media-backed public surfaces (covers, certificates, default OG payload).
+  "/articles",
+  { path: "/articles/[slug]", type: "page" },
+  "/blogs",
+  { path: "/blogs/[slug]", type: "page" },
+  "/certifications",
+] as const
 /** Editing/trashing media can change alt text or availability on public pages. */
 const MEDIA_DEPENDENT_TAGS = [
   CACHE_TAGS.media,

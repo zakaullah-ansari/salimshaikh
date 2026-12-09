@@ -5,8 +5,12 @@ import "@workspace/ui/globals.css"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { profile } from "@/data/profile"
+import { normalizePublicSiteUrl } from "@/lib/public/view-model"
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    normalizePublicSiteUrl(process.env.NEXT_PUBLIC_SITE_URL)
+  ),
   title: {
     default: `${profile.name} — ${profile.role}, ${profile.departmentShort} @ ${profile.institutionShort}`,
     template: `%s — ${profile.name}`,

@@ -21,6 +21,12 @@ export default async function PublicLayout({
 }>) {
   const home = await getPublicHome()
   const personJsonLd = buildPersonJsonLd(home)
+  // Hash links must stay valid on nested public routes (`/articles/x#teaching`);
+  // prefixing with `/` keeps them working everywhere, including the home page.
+  const navigation = home.navigation.map((item) => ({
+    ...item,
+    href: item.href.startsWith("#") ? `/${item.href}` : item.href,
+  }))
 
   return (
     <>
@@ -32,7 +38,7 @@ export default async function PublicLayout({
       />
       <Navbar
         profile={home.profile}
-        navigation={home.navigation}
+        navigation={navigation}
         scholarLink={home.scholarLink}
         linkedInLink={home.linkedInLink}
       />
@@ -41,7 +47,7 @@ export default async function PublicLayout({
       </main>
       <Footer
         profile={home.profile}
-        navigation={home.navigation}
+        navigation={navigation}
         scholarLink={home.scholarLink}
         linkedInLink={home.linkedInLink}
       />

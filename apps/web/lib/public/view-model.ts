@@ -937,3 +937,72 @@ export type PublicCertificationView = Omit<
 
 export type PublicAchievementView = IsoSerialized<Achievement>
 export type PublicExperienceView = IsoSerialized<Experience>
+
+// ── Step 12 — public route DTOs & pure helpers ──────────────────────────────
+
+export type PublicArticleDetail = Omit<
+  IsoSerialized<Article>,
+  "coverMediaId"
+> & {
+  cover: PublicImageRef | null
+}
+
+export type PublicBlogDetail = Omit<IsoSerialized<Blog>, "coverMediaId"> & {
+  cover: PublicImageRef | null
+}
+
+/** Collapses whitespace and trims to `maxLength` at a word boundary (… appended). */
+export function plainTextExcerpt(text: string, maxLength = 200): string {
+  const collapsed = text.replace(/\s+/gu, " ").trim()
+  if (collapsed.length <= maxLength) return collapsed
+  const boundary = collapsed.lastIndexOf(" ", maxLength)
+  const stop = boundary >= Math.floor(maxLength * 0.6) ? boundary : maxLength
+  return `${collapsed.slice(0, stop).trimEnd()}…`
+}
+
+const DATE_MONTH_YEAR = new Intl.DateTimeFormat("en-GB", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+})
+const DATE_DAY_MONTH_YEAR = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+})
+
+function parseIsoDate(value: string | null | undefined): Date | null {
+  if (!value) return null
+  const parsed = new Date(value)
+  return Number.isNaN(parsed.getTime()) ? null : parsed
+}
+
+/** ISO timestamp → "May 2024" (UTC) or null when missing/unparseable. */
+export function formatIsoMonthYear(
+  value: string | null | undefined
+): string | null {
+  const date = parseIsoDate(value)
+  return date ? DATE_MONTH_YEAR.format(date) : null
+}
+
+/** ISO timestamp → "15 May 2024" (UTC) or null when missing/unparseable. */
+export function formatIsoDayMonthYear(
+  value: string | null | undefined
+): string | null {
+  const date = parseIsoDate(value)
+  return date ? DATE_DAY_MONTH_YEAR.format(date) : null
+}
+
+/** `"March 2019 — Present"` style ranges; current roles ignore `end`. */
+export function formatExperienceRange(
+  start: string,
+  end: string | null,
+  isCurrent: boolean
+): string {
+  const startLabel = formatIsoMonthYear(start)
+  const endLabel = formatIsoMonthYear(end)
+  if (!startLabel) return endLabel ?? ""
+  if (isCurrent || !endLabel) return `${startLabel} — Present`
+  return `${startLabel} — ${endLabel}`
+}

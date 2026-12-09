@@ -19,7 +19,8 @@ export interface SocialLink {
 
 export interface NavItem {
   label: string
-  href: `#${string}`
+  /** Hash anchor (`#about`) or absolute path with hash (`/#about`). */
+  href: string
 }
 
 export interface Education {

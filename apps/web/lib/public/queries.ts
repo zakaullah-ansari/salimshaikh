@@ -35,7 +35,9 @@ import {
   type HomeSnapshotInput,
   type IsoSerialized,
   type PublicAchievementView,
+  type PublicArticleDetail,
   type PublicArticleSummary,
+  type PublicBlogDetail,
   type PublicBlogSummary,
   type PublicCertificationView,
   type PublicExperienceView,
@@ -687,6 +689,75 @@ export function getCachedPublicCertifications(env: EnvLike = process.env) {
     "certifications",
     [],
     () => createCachedMediaCollections(env).certifications(),
+    env
+  )
+}
+
+// ── Step 12 — slug-keyed detail selectors (drafts/trashed rows never match) ──
+
+function createCachedWritingDetailLoaders(env: EnvLike = process.env) {
+  const r2PublicUrl = env.R2_PUBLIC_URL?.trim() ?? ""
+  const base = r2PublicUrl || undefined
+  return {
+    article: unstable_cache(
+      async (slug: string): Promise<PublicArticleDetail | null> => {
+        const db = getPrisma()
+        const row = await db.article.findFirst({
+          where: { slug, status: "PUBLISHED", deletedAt: null },
+        })
+        if (!row) return null
+        const { coverMediaId: _coverMediaId, ...rest } = serialize(row)
+        const media = await findActiveMedia(db, row.coverMediaId)
+        return { ...rest, cover: toPublicImage(media, base, row.title) }
+      },
+      [PUBLIC_CACHE_VERSION, "public:article:detail", r2PublicUrl],
+      {
+        tags: [...cacheTagsForModule("articles"), CACHE_TAGS.media],
+        revalidate: PUBLIC_REVALIDATE_SECONDS,
+      }
+    ),
+    blog: unstable_cache(
+      async (slug: string): Promise<PublicBlogDetail | null> => {
+        const db = getPrisma()
+        const row = await db.blog.findFirst({
+          where: { slug, status: "PUBLISHED", deletedAt: null },
+        })
+        if (!row) return null
+        const { coverMediaId: _coverMediaId, ...rest } = serialize(row)
+        const media = await findActiveMedia(db, row.coverMediaId)
+        return { ...rest, cover: toPublicImage(media, base, row.title) }
+      },
+      [PUBLIC_CACHE_VERSION, "public:blog:detail", r2PublicUrl],
+      {
+        tags: [...cacheTagsForModule("blogs"), CACHE_TAGS.media],
+        revalidate: PUBLIC_REVALIDATE_SECONDS,
+      }
+    ),
+  }
+}
+
+/** Full published article by slug; null for drafts/trashed/unknown slugs. */
+export function getCachedPublicArticleBySlug(
+  slug: string,
+  env: EnvLike = process.env
+) {
+  return guard(
+    "article:detail",
+    null as PublicArticleDetail | null,
+    () => createCachedWritingDetailLoaders(env).article(slug),
+    env
+  )
+}
+
+/** Full published blog post by slug; null for drafts/trashed/unknown slugs. */
+export function getCachedPublicBlogBySlug(
+  slug: string,
+  env: EnvLike = process.env
+) {
+  return guard(
+    "blog:detail",
+    null as PublicBlogDetail | null,
+    () => createCachedWritingDetailLoaders(env).blog(slug),
     env
   )
 }

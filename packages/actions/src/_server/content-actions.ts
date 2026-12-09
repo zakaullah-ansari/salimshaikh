@@ -22,6 +22,7 @@ import {
   runAdminTransitionAction,
   toAuditSnapshot,
   type AdminCacheModule,
+  type RevalidateInput,
 } from "./crud-action"
 import { getActionContext } from "./request-context"
 
@@ -38,6 +39,11 @@ export interface ContentActionHandlersConfig<
   cacheModule: AdminCacheModule
   /** Admin list base path, e.g. `/admin/publications`. */
   basePath: string
+  /**
+   * Public routes expiring with every admin mutation. Dynamic segments must
+   * use `{ path: "/items/[slug]", type: "page" }` (Step 12 public surfaces).
+   */
+  publicPaths?: readonly RevalidateInput[]
   getStore: () => ContentStore<TRow>
   createItem: (actor: Actor, input: TInput) => Promise<TDomain>
   updateItem: (
@@ -65,7 +71,13 @@ export function createContentActionHandlers<
 >(config: ContentActionHandlersConfig<TRow, TInput, TDomain>) {
   type FormState = ContentFormState<TDomain>
   // `/` renders published rows for all 12 modules; expire it alongside admin lists.
-  const basePaths = [config.basePath, "/admin", "/admin/audit", "/"] as const
+  const basePaths: readonly RevalidateInput[] = [
+    config.basePath,
+    "/admin",
+    "/admin/audit",
+    "/",
+    ...(config.publicPaths ?? []),
+  ]
 
   async function createAction(
     _prev: FormState,

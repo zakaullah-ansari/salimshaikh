@@ -1,6 +1,10 @@
 import type { Metadata } from "next"
 
-import type { PublicHomeView } from "./view-model"
+import {
+  plainTextExcerpt,
+  type PublicHomeView,
+  type PublicImageRef,
+} from "./view-model"
 
 const BASE_KEYWORDS = [
   "Machine Learning",
@@ -97,7 +101,9 @@ export function buildPublicMetadata(home: PublicHomeView): Metadata {
       ...(ogImages ? { images: ogImages } : {}),
     },
     twitter: {
-      card: ogImages ? "summary_large_image" : "summary",
+      // The root `twitter-image` convention always supplies a 1200×630 image,
+      // so a large card renders even when no bespoke image is configured.
+      card: "summary_large_image",
       title: seo.title,
       description: seo.description,
       ...(ogImages ? { images: ogImages.map((img) => img.url) } : {}),
@@ -182,4 +188,171 @@ export function buildPersonJsonLd(
 
 export function serializeJsonLd(value: Record<string, unknown>): string {
   return JSON.stringify(value).replace(/</g, "\\u003c")
+}
+
+// ── Step 12 — per-route metadata & JSON-LD for public collection pages ──────
+
+function trimBaseUrl(siteUrl: string): string {
+  return siteUrl.replace(/\/+$/u, "")
+}
+
+export interface RouteMetadataInput {
+  /** Page-specific title (root layout applies the `%s — {name}` template). */
+  title: string
+  description: string
+  /** Canonical path, e.g. `/articles` or `/articles/${slug}`. */
+  path: string
+  siteUrl: string
+  /** Person's display name (Open Graph `site_name` + article `authors`). */
+  siteName: string
+  /** Cover or site-wide OG image; omit to fall back to the root default OG. */
+  image?: PublicImageRef | null
+  type?: "website" | "article"
+  publishedTime?: string | null
+  modifiedTime?: string | null
+  tags?: readonly string[]
+}
+
+/**
+ * Shared canonical/OG/Twitter metadata for the public collection routes.
+ * Omitting `image` lets the root `opengraph-image`/`twitter-image` conventions
+ * supply the verified-baseline 1200×630 default instead of a broken card.
+ */
+export function buildRouteMetadata(input: RouteMetadataInput): Metadata {
+  const base = trimBaseUrl(input.siteUrl)
+  const url = `${base}${input.path}`
+  const image = input.image ?? null
+  const images = image
+    ? [
+        {
+          url: image.url,
+          alt: image.alt,
+          ...(image.width ? { width: image.width } : {}),
+          ...(image.height ? { height: image.height } : {}),
+        },
+      ]
+    : undefined
+  const isArticle = input.type === "article"
+
+  return {
+    metadataBase: new URL(base),
+    title: input.title,
+    description: input.description,
+    alternates: { canonical: input.path },
+    openGraph: {
+      type: isArticle ? "article" : "website",
+      url,
+      title: input.title,
+      description: input.description,
+      siteName: input.siteName,
+      locale: "en_IN",
+      ...(images ? { images } : {}),
+      ...(isArticle
+        ? {
+            ...(input.publishedTime
+              ? { publishedTime: input.publishedTime }
+              : {}),
+            ...(input.modifiedTime ? { modifiedTime: input.modifiedTime } : {}),
+            ...(input.tags && input.tags.length > 0
+              ? { tags: [...input.tags] }
+              : {}),
+            authors: [input.siteName],
+          }
+        : {}),
+    },
+    twitter: {
+      // The root `twitter-image` convention supplies a 1200×630 default,
+      // so the large card renders even without a bespoke image.
+      card: "summary_large_image",
+      title: input.title,
+      description: input.description,
+      ...(images ? { images: images.map((img) => img.url) } : {}),
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
+  }
+}
+
+/** `ItemList` for the public collection index pages (empty lists are omitted). */
+export function buildItemListJsonLd(input: {
+  name: string
+  siteUrl: string
+  path: string
+  items: readonly { name: string; path: string }[]
+}): Record<string, unknown> {
+  const base = trimBaseUrl(input.siteUrl)
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: input.name,
+    itemListOrder: "https://schema.org/ItemListOrderDescending",
+    numberOfItems: input.items.length,
+    itemListElement: input.items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      url: `${base}${item.path}`,
+    })),
+  }
+}
+
+export interface WritingJsonLdInput {
+  siteUrl: string
+  personName: string
+  /** Canonical path of the detail page, e.g. `/articles/my-essay`. */
+  path: string
+  title: string
+  summary?: string | null
+  content?: string | null
+  tags?: readonly string[]
+  imageUrl?: string | null
+  publishedAt?: string | null
+  updatedAt?: string | null
+  /** Blog only — ISO-8601 duration hint, e.g. `PT4M`. */
+  timeRequired?: string | null
+}
+
+/**
+ * Schema.org `Article` / `BlogPosting` built only from published, authored
+ * fields — no fabricated `wordCount`, `backPage` or external `publisher`.
+ */
+export function buildWritingJsonLd(
+  kind: "Article" | "BlogPosting",
+  input: WritingJsonLdInput
+): Record<string, unknown> {
+  const base = trimBaseUrl(input.siteUrl)
+  const url = `${base}${input.path}`
+  const description =
+    plainTextExcerpt(input.summary ?? "", 300) ||
+    plainTextExcerpt(input.content ?? "", 300)
+  return {
+    "@context": "https://schema.org",
+    "@type": kind,
+    headline: plainTextExcerpt(input.title, 110),
+    ...(description ? { description } : {}),
+    ...(input.imageUrl ? { image: [input.imageUrl] } : {}),
+    url,
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": url,
+    },
+    isPartOf: {
+      "@type": "WebSite",
+      name: input.personName,
+      url: base,
+    },
+    author: {
+      "@type": "Person",
+      name: input.personName,
+      url: base,
+    },
+    ...(input.publishedAt ? { datePublished: input.publishedAt } : {}),
+    ...(input.updatedAt ? { dateModified: input.updatedAt } : {}),
+    ...(input.tags && input.tags.length > 0
+      ? { keywords: input.tags.join(", ") }
+      : {}),
+    ...(input.timeRequired ? { timeRequired: input.timeRequired } : {}),
+  }
 }

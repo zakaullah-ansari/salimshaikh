@@ -25,6 +25,7 @@ const handlers = createContentActionHandlers({
   entity: BLOG_ENTITY,
   cacheModule: "blogs",
   basePath: "/admin/blogs",
+  publicPaths: ["/blogs", { path: "/blogs/[slug]", type: "page" }],
   getStore: () => createBlogStore(),
   createItem: (actor, input) => createBlog(actor, input),
   updateItem: (actor, id, input) => updateBlog(actor, id, input),

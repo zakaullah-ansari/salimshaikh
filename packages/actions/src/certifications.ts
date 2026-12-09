@@ -25,6 +25,7 @@ const handlers = createContentActionHandlers({
   entity: CERTIFICATION_ENTITY,
   cacheModule: "certifications",
   basePath: "/admin/certifications",
+  publicPaths: ["/certifications"],
   getStore: () => createCertificationStore(),
   createItem: (actor, input) => createCertification(actor, input),
   updateItem: (actor, id, input) => updateCertification(actor, id, input),

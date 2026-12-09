@@ -42,6 +42,34 @@ export interface InputParser<T> {
   parse(value: unknown): T
 }
 
+/**
+ * A route to expire via `revalidatePath`. Dynamic segments (e.g.
+ * `/articles/[slug]`) must pass `type: "page"` (Next.js requirement).
+ */
+export interface RevalidateTarget {
+  path: string
+  type?: "page" | "layout"
+}
+
+export type RevalidateInput = string | RevalidateTarget
+
+/**
+ * De-duplicates mixed string/target revalidate inputs (keyed by
+ * `type:path`) and applies `revalidatePath` once per unique route.
+ */
+export function runRevalidateTargets(
+  targets: readonly RevalidateInput[] | undefined
+): void {
+  const seen = new Map<string, RevalidateTarget>()
+  for (const raw of targets ?? []) {
+    const target = typeof raw === "string" ? { path: raw } : raw
+    seen.set(`${target.type ?? ""}:${target.path}`, target)
+  }
+  for (const target of seen.values()) {
+    revalidatePath(target.path, target.type)
+  }
+}
+
 export type AdminCacheModule = Exclude<keyof typeof CACHE_TAGS, "home">
 
 /** Converts a domain row/object into a redacted JSON-safe audit record. */
@@ -74,7 +102,7 @@ export interface AdminMutationOptions<TInput, TData> {
   /** Additional cache tags beyond `cacheModule`. */
   tags?: readonly CacheTag[]
   /** Admin paths to expire so router-cache navigations see fresh rows. */
-  revalidatePaths?: readonly string[]
+  revalidatePaths?: readonly RevalidateInput[]
   /** Return false to skip tag churn + audit row (idempotent no-op). */
   shouldCommitEffects?: (data: TData) => boolean
   getEntityId?: (data: TData, input: TInput) => string | null
@@ -112,9 +140,7 @@ export async function runAdminMutation<TInput, TData>(
     for (const tag of tags) {
       updateTag(tag)
     }
-    for (const path of new Set(options.revalidatePaths ?? [])) {
-      revalidatePath(path)
-    }
+    runRevalidateTargets(options.revalidatePaths)
 
     const rawDiff = options.getDiff?.(data, input)
     const diff: AuditDiff | null = rawDiff
@@ -148,7 +174,7 @@ export interface AdminStatusActionOptions<TRow extends LifecycleRow> {
   entity: string
   entityLabel: string
   cacheModule: AdminCacheModule
-  revalidatePaths?: readonly string[]
+  revalidatePaths?: readonly RevalidateInput[]
   repo: StatusTransitionRepo<TRow>
 }
 
@@ -217,7 +243,7 @@ export async function runAdminTransitionAction<TRow extends LifecycleRow>(
 export interface AdminBulkActionOptions<TRow extends LifecycleRow> {
   entity: string
   cacheModule: AdminCacheModule
-  revalidatePaths?: readonly string[]
+  revalidatePaths?: readonly RevalidateInput[]
   repo: BulkTransitionRepo<TRow>
 }
 
@@ -250,7 +276,7 @@ export async function runAdminBulkAction<TRow extends LifecycleRow>(
 export interface AdminReorderActionOptions<TRow> {
   entity: string
   cacheModule: AdminCacheModule
-  revalidatePaths?: readonly string[]
+  revalidatePaths?: readonly RevalidateInput[]
   repo: ReorderRepo<TRow>
 }
 
@@ -286,7 +312,7 @@ export interface AdminHardDeleteActionOptions<TRow extends LifecycleRow> {
   entity: string
   entityLabel: string
   cacheModule: AdminCacheModule
-  revalidatePaths?: readonly string[]
+  revalidatePaths?: readonly RevalidateInput[]
   repo: HardDeleteRepo<TRow>
 }
 

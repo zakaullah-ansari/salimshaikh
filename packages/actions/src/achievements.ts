@@ -25,6 +25,7 @@ const handlers = createContentActionHandlers({
   entity: ACHIEVEMENT_ENTITY,
   cacheModule: "achievements",
   basePath: "/admin/achievements",
+  publicPaths: ["/achievements"],
   getStore: () => createAchievementStore(),
   createItem: (actor, input) => createAchievement(actor, input),
   updateItem: (actor, id, input) => updateAchievement(actor, id, input),

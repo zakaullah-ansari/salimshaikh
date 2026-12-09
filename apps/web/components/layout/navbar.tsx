@@ -35,6 +35,13 @@ interface NavbarProps {
   linkedInLink?: SocialLink | null
 }
 
+/** Scroll-spy ids work for both `#about` and `/#about` hrefs. */
+function sectionIdFor(href: string): string | null {
+  const hash = href.indexOf("#")
+  if (hash < 0 || hash === href.length - 1) return null
+  return href.slice(hash + 1)
+}
+
 /**
  * Sticky Maia navigation: a floating rounded-full pill bar with ghost pill
  * links, scroll-spy highlighting, and a soft rounded drawer on mobile.
@@ -51,7 +58,10 @@ export function Navbar({
 
   React.useEffect(() => {
     const sections = navigation
-      .map((item) => document.getElementById(item.href.slice(1)))
+      .map((item) => {
+        const id = sectionIdFor(item.href)
+        return id ? document.getElementById(id) : null
+      })
       .filter((el): el is HTMLElement => el !== null)
 
     if (sections.length === 0) return
@@ -60,7 +70,7 @@ export function Navbar({
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setActiveSection(`#${entry.target.id}`)
+            setActiveSection(entry.target.id)
           }
         }
       },
@@ -88,7 +98,7 @@ export function Navbar({
     <header className="sticky top-0 z-40 w-full px-4 pt-4 sm:px-6 lg:px-8">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 rounded-full bg-card/90 ps-3 pe-2.5 shadow-sm ring-1 ring-foreground/10 backdrop-blur-md supports-backdrop-filter:bg-card/80">
         <Link
-          href="#top"
+          href="/#top"
           className="group flex min-w-0 items-center gap-3 rounded-full py-1 pe-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="sr-only">Back to top: </span>
@@ -114,7 +124,9 @@ export function Navbar({
           className="hidden items-center gap-1 lg:flex"
         >
           {navigation.map((item) => {
-            const isActive = activeSection === item.href
+            const isActive =
+              activeSection !== null &&
+              activeSection === sectionIdFor(item.href)
             return (
               <Link
                 key={item.href}
@@ -155,7 +167,7 @@ export function Navbar({
 
           <Button
             size="sm"
-            render={<Link href="#contact" />}
+            render={<Link href="/#contact" />}
             className="hidden rounded-full px-3.5 sm:inline-flex"
             nativeButton={false}
           >
@@ -203,7 +215,9 @@ export function Navbar({
                 className="flex flex-col gap-1.5 px-4 py-2"
               >
                 {navigation.map((item) => {
-                  const isActive = activeSection === item.href
+                  const isActive =
+                    activeSection !== null &&
+                    activeSection === sectionIdFor(item.href)
                   return (
                     <Link
                       key={item.href}
