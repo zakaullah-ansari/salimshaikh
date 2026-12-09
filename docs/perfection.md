@@ -127,12 +127,13 @@ Sizes: **S** ≈ ≤1 day, **M** ≈ 2–4 days, **L** ≈ 1–2 weeks. Owners: 
 
 Not perfection — positioning. One week of design work, zero product code yet.
 
-- **ADR-001 Multi-tenancy model**: shared-schema + `tenant_id` everywhere vs schema-per-tenant vs instance-per-tenant (Vercel/Neon economics favor shared-schema at <100 tenants); data isolation tests; tenant-scoped cache tags.
-- **ADR-002 Auth for tenants**: build on the existing session service (argon2id, rotation) + invite flow vs Clerk/Auth.js — decide by time-to-first-customer, not purity.
-- **ADR-003 Billing**: Stripe Checkout + customer portal; price hypothesis (free for students? ₹/$ 6–10/mo pro?); academic discount via `.ac.in` email verification.
-- **ADR-004 Product shape**: templates (Maia variant set), custom domains (Vercel domain API — already proven by this deploy), subpath vs subdomain, per-tenant OG cards, per-tenant analytics opt-in.
-- **Pilot plan**: 3–5 AIKTC colleagues get hardened manual copies (this repo, one deploy each, seeded with their verified data, 60-day feedback window) → interview → iterate → then write multi-tenant v1.
-- **Waitlist**: a `/for-academics` or external landing page with email capture (no fake urgency, no dark patterns — rule 1 applies to marketing).
+The full decision set lives in `docs/adr/`:
+
+- **[ADR-0001 Multi-tenancy model](adr/0001-multi-tenancy-model.md)** — shared-schema + `tenant_id` everywhere; data isolation tests; tenant-scoped cache tags.
+- **[ADR-0002 Auth for tenants](adr/0002-tenant-auth.md)** — extend the existing credential/session service (signup/verify/reset/TOTP); OAuth as fast-follow; no MAU-priced vendor.
+- **[ADR-0003 Billing & entitlements](adr/0003-billing-and-entitlements.md)** — merchant-of-record checkout + code-level feature map; price hypotheses to validate.
+- **[ADR-0004 Product shape & templates](adr/0004-product-shape-and-templates.md)** — subdomains + custom domains; theme tokens over Maia; explicit anti-scope.
+- **[ADR-0005 Validation before build](adr/0005-validation-before-build.md)** — the pilot gate: no multi-tenant code until paid-intent signals exist.
 
 **Acceptance for Phase 5:** three ADRs merged; pilot deployed to ≥ 3 real academics; interview notes written; go/no-go decision recorded.
 
