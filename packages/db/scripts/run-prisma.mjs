@@ -40,9 +40,13 @@ if (command === "generate") {
 }
 
 const cliEntry = fileURLToPath(import.meta.resolve("prisma/build/index.js"))
+// Run the CLI from the package directory so it always picks up
+// `prisma.config.ts` (engine: "js") regardless of the caller's cwd — otherwise
+// it falls back to downloading the native schema engine.
 const child = spawn(process.execPath, [cliEntry, ...process.argv.slice(2)], {
   stdio: "inherit",
   env: process.env,
+  cwd: packageDir,
 })
 
 child.on("error", (error) => {

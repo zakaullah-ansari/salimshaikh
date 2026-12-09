@@ -147,17 +147,48 @@ The seed creates missing baseline rows only (profile, settings, publications, sp
 
 ## Deployment notes
 
-Target: **Vercel** (app + build) with **Neon** (Postgres), **Upstash** (Redis), and **Cloudflare R2** (media).
+Target: **Vercel** (app + build) with **Neon** (Postgres), **Upstash** (Redis), and **Cloudflare R2** (media). Nothing in the build needs secrets, so CI (`.github/workflows/ci.yml`) is the template for what Vercel will run.
 
-1. **Vercel project settings** — set every variable from the table above (Production + Preview). `NEXT_PUBLIC_SITE_URL` must be the final canonical origin (HTTPS). Build command `pnpm build`; install command `pnpm install`; no custom output directory.
-2. **Database** — on Neon, use the **`-pooler`** host for `DATABASE_URL` and the **direct** host for `DIRECT_URL`. Apply migrations with `pnpm --filter @workspace/db migrate:deploy` (locally or in CI) against `DIRECT_URL` before the first request. Never `prisma db push`.
-3. **Seed** — run `pnpm --filter @workspace/db seed` once per environment (idempotent; safe to re-run).
-4. **Sessions** — generate `SESSION_SECRET` with `openssl rand -base64 48`. Rotating it invalidates all existing sessions by design (hashes change); plan for forced re-login.
-5. **R2 bucket** — enable CORS for the admin origin (`PUT`, `HEAD`, `GET`; `Content-Type` header; expose `ETag`), serve via a custom domain or `r2.dev` in `R2_PUBLIC_URL` (HTTPS), and add a lifecycle rule deleting unconfirmed `uploads/` objects older than 1 day.
-6. **Security headers** — `next.config.ts` emits CSP (script/frame/object blocked; `img-src`/`connect-src` derived per request from valid R2 origins), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and HSTS in production. `/admin` and `/login` additionally send `Cache-Control: private, no-store` and `Referrer-Policy: no-referrer`. Keep these even if the platform also sets its own.
-7. **Indexing** — `robots.ts` already disallows `/admin`, `/login`, `/api`; submit `https://<origin>/sitemap.xml` to Search Console after launch.
-8. **Turbo globalEnv** — `turbo.json` lists all deployment env vars so cache keys change when they do; if you add a new secret, add it there too (name only).
-9. **Baseline fallback** — if Neon is briefly unavailable, the public site keeps serving the committed baseline (with a `[public-data]` warning logged); admin and auth fail closed until the DB returns.
+### Vercel project settings (monorepo)
+
+| Setting          | Value                                                                                                                                                                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework preset | **Next.js** (auto-detected)                                                                                                                                                                                                               |
+| Root Directory   | **`apps/web`** — Vercel still installs from the workspace root (pnpm lockfile) and serves `.next` from here                                                                                                                               |
+| Node.js version  | **22.x**                                                                                                                                                                                                                                  |
+| Build Command    | leave default (`next build`). The `prebuild` hook runs `packages/db/scripts/run-prisma.mjs generate` from `packages/db`, so the Prisma client is always fresh. (`pnpm build` at the root also works — turbo runs the same generate step.) |
+| Install Command  | leave default — Vercel detects the pnpm workspace via `packageManager` in `package.json`                                                                                                                                                  |
+| Output Directory | leave default                                                                                                                                                                                                                             |
+
+### Environment variables
+
+Set every variable from the table above for **Production and Preview** in Vercel → Settings → Environment Variables. Notes:
+
+- `NEXT_PUBLIC_SITE_URL` must be the final canonical origin, e.g. `https://www.example.com` (HTTPS, no trailing slash). It feeds canonical/OG URLs, the sitemap, and the CSP — change it and the site re-canonicalizes on the next deploy.
+- `DATABASE_URL` = Neon **`-pooler`** host; `DIRECT_URL` = Neon **direct** host. Never swap them.
+- `ADMIN_SEED_*` are consumed only by the seed script — keep them in Production if you want one-command bootstraps, but delete them or leave them; they are never read by the app at runtime.
+- Prefer a **separate Neon branch + separate `SESSION_SECRET` + separate Upstash Redis** for Preview deployments. Previews are reachable at public `*.vercel.app` URLs: `robots.ts` disallows indexing, but URLs are still guessable — treat previews as untrusted and do not point them at the production admin seed.
+
+### Provisioning order (first deploy)
+
+1. **Neon** — create the project; copy the pooled and direct connection strings.
+2. **Apply migrations** against `DIRECT_URL`: `cd <repo> && cp apps/web/.env.example apps/web/.env.local` (fill in Neon URLs) → `pnpm --filter @workspace/db migrate:deploy`.
+3. **Seed**: `ADMIN_SEED_EMAIL=… ADMIN_SEED_PASSWORD=… pnpm --filter @workspace/db seed` → creates baseline content and the single admin (idempotent).
+4. **Upstash Redis** — create a free database in the same region as Vercel functions; copy REST URL + token.
+5. **Cloudflare R2** (when enabling uploads) — create the bucket, an API token with _Object Read & Write_, a public custom domain (e.g. `media.example.com` — CNAME to the bucket per the R2 dashboard), set the bucket CORS to allow the admin origin (`PUT`, `HEAD`, `GET`; `Content-Type` header; expose `ETag`), and add a lifecycle rule deleting unconfirmed `uploads/` objects older than 1 day.
+6. **Vercel** — create the project, set Root Directory `apps/web`, paste env vars, deploy.
+7. **Domain** — Vercel → Domains: add apex + `www`; at your registrar point the apex at Vercel's A record and `www` at the provided CNAME (Vercel issues TLS automatically). Vercel redirects the non-canonical host to the canonical one; make sure `NEXT_PUBLIC_SITE_URL` matches the host you picked as canonical.
+8. **Post-deploy smoke** — open `https://<origin>/`, `/articles`, `/experience`, `/sitemap.xml`, `/robots.txt`, `/opengraph-image`; then `/login` → sign in → publish a real article from `/admin/articles/new` → confirm it appears on `/articles` and in the sitemap, and that `/admin/audit` recorded the change. Unpublish/delete any test rows.
+
+### Ongoing operations
+
+1. **Migrations** — additive only via `pnpm --filter @workspace/db migrate:dev` locally, commit `packages/db/prisma/migrations/`, apply with `migrate:deploy` before deploying code that needs it. Never `prisma db push`.
+2. **Rollbacks** — Vercel instant rollback re-deploys the previous build; it does **not** roll back the database. Take a Neon snapshot/branch before risky migrations (Neon supports instant restore/branching).
+3. **Sessions** — generate `SESSION_SECRET` with `openssl rand -base64 48`. Rotating it invalidates all existing sessions by design; plan for a forced re-login.
+4. **Security headers** — `next.config.ts` emits CSP (script/frame/object blocked; `img-src`/`connect-src` derived per request from valid R2 origins), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and HSTS in production. `/admin` and `/login` additionally send `Cache-Control: private, no-store` and `Referrer-Policy: no-referrer`. Keep these even if the platform also sets its own.
+5. **Indexing** — `robots.ts` disallows `/admin`, `/login`, `/api`; after the first production deploy, verify `https://<origin>/sitemap.xml` and `https://<origin>/robots.txt` by hand, then submit the sitemap in Google Search Console.
+6. **Turbo globalEnv** — `turbo.json` lists all deployment env vars so cache keys change when they do; if you add a new secret, add it there too (name only).
+7. **Baseline fallback** — if Neon is briefly unavailable, the public site keeps serving the committed baseline (with a `[public-data]` warning logged); admin and auth fail closed until the DB returns.
 
 ## Design system — shadcn Maia (`b2op2b03n`)
 
