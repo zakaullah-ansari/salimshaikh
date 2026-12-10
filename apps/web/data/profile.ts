@@ -75,6 +75,8 @@ export interface Publication {
   scholarUrl: string
   /** Truthful outbound CTA label for `scholarUrl` (Scholar vs DOI / venue record). */
   recordLabel?: string
+  /** Bare DOI (`10.xxxx/…`) when one is recorded; feeds `ScholarlyArticle` JSON-LD. */
+  doi?: string
 }
 
 export type CourseCategory =

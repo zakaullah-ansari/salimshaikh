@@ -4,7 +4,9 @@ import {
   SEED_ADVISORY_LOCK_KEY,
   SEED_ARGON2ID_PARAMS,
   AdminSeedEnvError,
+  SeedSiteUrlError,
   applySeedPlan,
+  assertSeedSiteUrlForTarget,
   buildSeedPlan,
   normalizeSeedSiteUrl,
   parseAdminSeedInput,
@@ -420,5 +422,94 @@ describe("Step 11 CLI runSeed env guard", () => {
         DATABASE_URL: "postgresql://offline:offline@localhost:5432/offline",
       })
     ).rejects.toThrow(/DATABASE_URL \(or DIRECT_URL\)/)
+  })
+})
+
+describe("Seed site-URL guard (canonical URLs must never point at localhost)", () => {
+  const REMOTE_DB =
+    "postgresql://u:p@ep-cool-name-pooler.ap-south-1.aws.neon.tech/db?sslmode=require"
+
+  it("allows anything when the database itself is local", () => {
+    for (const DATABASE_URL of [
+      "postgresql://u:p@localhost:5432/db",
+      "postgresql://u:p@127.0.0.1:5432/db",
+      "postgresql://u:p@[::1]:5432/db",
+    ]) {
+      expect(() => assertSeedSiteUrlForTarget({ DATABASE_URL })).not.toThrow()
+      expect(() =>
+        assertSeedSiteUrlForTarget({
+          DATABASE_URL,
+          NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+        })
+      ).not.toThrow()
+    }
+  })
+
+  it("leaves missing/malformed connection strings to the CLI's own guard", () => {
+    expect(() => assertSeedSiteUrlForTarget({})).not.toThrow()
+    expect(() =>
+      assertSeedSiteUrlForTarget({ DATABASE_URL: "not a url" })
+    ).not.toThrow()
+  })
+
+  it("refuses a remote database without NEXT_PUBLIC_SITE_URL (would default to localhost)", () => {
+    expect(() =>
+      assertSeedSiteUrlForTarget({ DATABASE_URL: REMOTE_DB })
+    ).toThrow(SeedSiteUrlError)
+    expect(() =>
+      assertSeedSiteUrlForTarget({
+        DIRECT_URL: REMOTE_DB,
+        NEXT_PUBLIC_SITE_URL: "  ",
+      })
+    ).toThrow(/NEXT_PUBLIC_SITE_URL is not set/)
+  })
+
+  it("refuses loopback, http:// and unparseable site URLs against a remote database", () => {
+    for (const NEXT_PUBLIC_SITE_URL of [
+      "http://localhost:3000",
+      "https://localhost",
+      "https://127.0.0.1",
+      "https://app.localhost",
+      "http://salimshaikh.com",
+      "salimshaikh.com",
+    ]) {
+      expect(() =>
+        assertSeedSiteUrlForTarget({
+          DATABASE_URL: REMOTE_DB,
+          NEXT_PUBLIC_SITE_URL,
+        })
+      ).toThrow(SeedSiteUrlError)
+    }
+  })
+
+  it("accepts a public https origin against a remote database", () => {
+    expect(() =>
+      assertSeedSiteUrlForTarget({
+        DATABASE_URL: REMOTE_DB,
+        NEXT_PUBLIC_SITE_URL: "https://salimshaikh.com",
+      })
+    ).not.toThrow()
+  })
+
+  it("honours the explicit SEED_ALLOW_LOCAL_SITE_URL=1 escape hatch only", () => {
+    const env = {
+      DATABASE_URL: REMOTE_DB,
+      NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+    }
+    expect(() =>
+      assertSeedSiteUrlForTarget({ ...env, SEED_ALLOW_LOCAL_SITE_URL: "1" })
+    ).not.toThrow()
+    expect(() =>
+      assertSeedSiteUrlForTarget({ ...env, SEED_ALLOW_LOCAL_SITE_URL: "true" })
+    ).toThrow(SeedSiteUrlError)
+  })
+
+  it("runSeed refuses before touching the database", async () => {
+    await expect(
+      runSeed({
+        DATABASE_URL: REMOTE_DB,
+        NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+      })
+    ).rejects.toThrow(SeedSiteUrlError)
   })
 })

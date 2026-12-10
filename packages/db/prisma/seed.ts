@@ -7,6 +7,7 @@ import { createPrismaSeedDb } from "../src/seed-prisma-adapter"
 import {
   SEED_ARGON2ID_PARAMS,
   applySeedPlan,
+  assertSeedSiteUrlForTarget,
   buildSeedPlan,
   parseAdminSeedInput,
   type SeedSummary,
@@ -90,6 +91,7 @@ export async function runSeed(
   env: Readonly<Record<string, string | undefined>> = process.env,
   client?: PrismaClient
 ): Promise<SeedSummary> {
+  assertSeedSiteUrlForTarget(env)
   const plan = buildSeedPlan(undefined, {
     siteUrl: env.NEXT_PUBLIC_SITE_URL,
   })

@@ -7,6 +7,7 @@ import { PublicationsSection } from "@/components/sections/publications-section"
 import { ResearchSection } from "@/components/sections/research-section"
 import { TeachingSection } from "@/components/sections/teaching-section"
 import { getPublicHome } from "@/lib/public/queries"
+import { buildScholarlyArticlesJsonLd, serializeJsonLd } from "@/lib/public/seo"
 
 /**
  * Build-time prerender uses the verified baseline (no DB access in `next build`).
@@ -20,9 +21,18 @@ export const revalidate = 300
 
 export default async function HomePage() {
   const home = await getPublicHome()
+  const publicationsJsonLd = buildScholarlyArticlesJsonLd(home)
 
   return (
     <>
+      {publicationsJsonLd ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd(publicationsJsonLd),
+          }}
+        />
+      ) : null}
       <HeroSection
         profile={home.profile}
         almaMaters={home.almaMaters}

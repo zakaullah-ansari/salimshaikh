@@ -576,12 +576,11 @@ export function mapPublicationRecord(
   row: IsoSerialized<PublicationRecord>
 ): Publication {
   const title = row.title.trim()
-  const doiUrl =
+  const bareDoi =
     row.doi && !/[\s<>"'`]/.test(row.doi.trim())
-      ? safeHttpsUrl(
-          `https://doi.org/${row.doi.trim().replace(/^doi:\s*/i, "")}`
-        )
-      : null
+      ? row.doi.trim().replace(/^doi:\s*/i, "")
+      : ""
+  const doiUrl = bareDoi ? safeHttpsUrl(`https://doi.org/${bareDoi}`) : null
   const scholarUrl =
     safeHttpsUrl(row.scholarUrl) ??
     safeHttpsUrl(row.url) ??
@@ -609,6 +608,7 @@ export function mapPublicationRecord(
     authors: authors.length > 0 ? authors : undefined,
     scholarUrl,
     recordLabel,
+    ...(doiUrl ? { doi: bareDoi } : {}),
   }
 }
 

@@ -158,6 +158,7 @@ export function buildPersonJsonLd(
   return {
     "@context": "https://schema.org",
     "@type": "Person",
+    "@id": personJsonLdId(seo.siteUrl),
     name: profile.name,
     url: seo.siteUrl,
     ...(honorific
@@ -184,6 +185,103 @@ export function buildPersonJsonLd(
     // Scoped searches remain clickable UI links, not canonical `sameAs` IDs.
     ...(sameAs.length > 0 ? { sameAs } : {}),
   }
+}
+
+/** Stable node id so other JSON-LD blocks can reference the same `Person`. */
+export function personJsonLdId(siteUrl: string): string {
+  return `${siteUrl.replace(/\/+$/u, "")}/#person`
+}
+
+function normalizePersonName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/^(?:dr|prof|professor)\.?\s+/i, "")
+    .replace(/[.,]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
+/**
+ * Spellings under which the site owner appears in author lists:
+ * "Salim G. Shaikh", "Salim Shaikh", "S. G. Shaikh", "SG Shaikh", "Shaikh, S. G."…
+ */
+function ownerNameForms(fullName: string): Set<string> {
+  const parts = normalizePersonName(fullName).split(" ").filter(Boolean)
+  const forms = new Set(shortNameForms(fullName).map(normalizePersonName))
+  if (parts.length >= 2) {
+    const last = parts[parts.length - 1]!
+    const initials = parts.slice(0, -1).map((part) => part[0]!)
+    forms.add(`${initials.join(" ")} ${last}`)
+    forms.add(`${initials.join("")} ${last}`)
+    forms.add(`${last} ${initials.join(" ")}`)
+    forms.add(`${last} ${initials.join("")}`)
+  }
+  return forms
+}
+
+function isScholarSearchUrl(href: string): boolean {
+  try {
+    const url = new URL(href)
+    return url.hostname === "scholar.google.com" && url.pathname === "/scholar"
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Schema.org `ScholarlyArticle` graph for the home page's publications, built
+ * only from verified fields. The owner is linked by `@id` to the site-wide
+ * `Person` node; listed co-authors are named as-is (never invented), and the
+ * owner is only linked when an author entry matches one of their name forms.
+ * Scoped Scholar *search* URLs are never presented as the article's `url`.
+ */
+export function buildScholarlyArticlesJsonLd(
+  home: PublicHomeView
+): Record<string, unknown> | null {
+  if (home.publications.length === 0) return null
+  const personRef = { "@id": personJsonLdId(home.seo.siteUrl) }
+  const ownerForms = ownerNameForms(home.profile.name)
+
+  const graph = home.publications.map((pub) => {
+    const author =
+      pub.authors && pub.authors.length > 0
+        ? pub.authors.map((name) =>
+            ownerForms.has(normalizePersonName(name))
+              ? personRef
+              : { "@type": "Person", name }
+          )
+        : [personRef]
+    const doiUrl = pub.doi ? `https://doi.org/${pub.doi}` : null
+    const recordUrl =
+      doiUrl ?? (isScholarSearchUrl(pub.scholarUrl) ? null : pub.scholarUrl)
+
+    return {
+      "@type": "ScholarlyArticle",
+      headline: plainTextExcerpt(pub.title, 110),
+      name: pub.title,
+      author,
+      datePublished: String(pub.year),
+      isPartOf: { "@type": "CreativeWork", name: pub.venue },
+      ...(pub.publisher
+        ? { publisher: { "@type": "Organization", name: pub.publisher } }
+        : {}),
+      ...(pub.isReview ? { genre: "Review article" } : {}),
+      ...(pub.topics.length > 0 ? { keywords: pub.topics.join(", ") } : {}),
+      ...(recordUrl ? { url: recordUrl } : {}),
+      ...(pub.doi
+        ? {
+            sameAs: doiUrl,
+            identifier: {
+              "@type": "PropertyValue",
+              propertyID: "DOI",
+              value: pub.doi,
+            },
+          }
+        : {}),
+    }
+  })
+
+  return { "@context": "https://schema.org", "@graph": graph }
 }
 
 export function serializeJsonLd(value: Record<string, unknown>): string {

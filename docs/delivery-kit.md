@@ -125,6 +125,8 @@ pnpm --filter @workspace/db seed
 
 The seed is idempotent (running it twice does not duplicate or reset anything unintentionally — but do not re-run casually; it exists for first-time bootstrap).
 
+> **Site URL is stored in the database.** The seed saves `NEXT_PUBLIC_SITE_URL` as the site's canonical origin, and that stored value takes precedence over the env var for canonicals, the sitemap, robots.txt and share cards. Re-seeding does not overwrite it. The seed therefore **refuses to run against a remote database** unless `NEXT_PUBLIC_SITE_URL` is a public `https://` origin. This guards against an unset variable or a `localhost` value picked up from `apps/web/.env.local`. (`SEED_ALLOW_LOCAL_SITE_URL=1` overrides this for remote _dev_ databases only.)
+
 ## 8. Domain + DNS
 
 1. Register the chosen domain.
@@ -133,7 +135,7 @@ The seed is idempotent (running it twice does not duplicate or reset anything un
    - apex `@` → **A** record → `76.76.21.21` (Vercel apex IP)
    - `www` → **CNAME** → `cname.vercel-dns.com`
      (Use exactly what Vercel displays — IPs/targets occasionally change.)
-4. Wait for DNS + automatic TLS (usually < 30 min). Then set `NEXT_PUBLIC_SITE_URL=https://<final-domain>` in Vercel env and **redeploy** (Deployments → … → Redeploy) so sitemap/OG/canonicals pick up the real origin.
+4. Wait for DNS + automatic TLS (usually < 30 min). Then set `NEXT_PUBLIC_SITE_URL=https://<final-domain>` in Vercel env and **redeploy** (Deployments → … → Redeploy). **Also confirm Admin → Settings → Site URL shows the same origin.** The database value wins for sitemap/OG/canonicals, so if the seed ran with a different URL, correct it there; the env var alone will not.
 5. If you later attach `media.<domain>` for R2, no site redeploy is needed — only `R2_PUBLIC_URL` changes.
 
 ## 9. Go-live day verification (15 minutes)
@@ -141,7 +143,7 @@ The seed is idempotent (running it twice does not duplicate or reset anything un
 - [ ] `https://<domain>` loads over TLS; padlock; HSTS present
 - [ ] `/login` → sign in as the seeded admin → lands on `/admin`
 - [ ] Edit one harmless fact (e.g. FAQ order), save, see it on the public page, revert it
-- [ ] `/sitemap.xml` and `/robots.txt` respond with the final domain
+- [ ] `/sitemap.xml` and `/robots.txt` respond with the final domain (no `localhost`, no `*.vercel.app`)
 - [ ] Share the URL in a private chat — unfurl shows the OG image, name, role
 - [ ] Sign out; confirm `/admin` redirects to `/login`
 - [ ] Wrong-password ×6 attempts trip the rate limiter (message appears, not a stack trace)

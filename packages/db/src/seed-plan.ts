@@ -80,6 +80,75 @@ export function normalizeSeedSiteUrl(raw: string | undefined): string {
   return trimmed || parsed
 }
 
+const LOOPBACK_HOSTS = new Set([
+  "localhost",
+  "127.0.0.1",
+  "0.0.0.0",
+  "::1",
+  "[::1]",
+  "host.docker.internal",
+])
+
+function isLoopbackHost(hostname: string): boolean {
+  const host = hostname.toLowerCase()
+  return LOOPBACK_HOSTS.has(host) || host.endsWith(".localhost")
+}
+
+export class SeedSiteUrlError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = "SeedSiteUrlError"
+  }
+}
+
+/**
+ * The seed writes `settings.siteUrl` once (`upsertSingletonIfMissing`), and that
+ * DB value outranks `NEXT_PUBLIC_SITE_URL` for canonicals, sitemap, robots and
+ * OG URLs. Seeding a remote database with a loopback/http URL (e.g. one picked
+ * up from `apps/web/.env.local`) would silently point every canonical at
+ * `localhost` and is NOT fixed by re-seeding or redeploying — so refuse it.
+ *
+ * Local databases are always allowed. `SEED_ALLOW_LOCAL_SITE_URL=1` is the
+ * explicit escape hatch for developing against a remote dev database.
+ */
+export function assertSeedSiteUrlForTarget(
+  env: Readonly<Record<string, string | undefined>>
+): void {
+  const connection = env.DATABASE_URL?.trim() || env.DIRECT_URL?.trim() || ""
+  let dbHost: string
+  try {
+    dbHost = new URL(connection).hostname
+  } catch {
+    // Missing/malformed connection strings are reported by the CLI's own guard.
+    return
+  }
+  if (!dbHost || isLoopbackHost(dbHost)) return
+  if (env.SEED_ALLOW_LOCAL_SITE_URL?.trim() === "1") return
+
+  const raw = env.NEXT_PUBLIC_SITE_URL?.trim()
+  const fix =
+    "Export NEXT_PUBLIC_SITE_URL=https://<final-domain> before seeding a remote database " +
+    "(or set SEED_ALLOW_LOCAL_SITE_URL=1 if this is intentionally a dev database)."
+  if (!raw) {
+    throw new SeedSiteUrlError(
+      `[seed] NEXT_PUBLIC_SITE_URL is not set, so the site URL would default to ${DEFAULT_SEED_SITE_URL}. ${fix}`
+    )
+  }
+  let site: URL
+  try {
+    site = new URL(raw)
+  } catch {
+    throw new SeedSiteUrlError(
+      `[seed] NEXT_PUBLIC_SITE_URL is not a valid URL. ${fix}`
+    )
+  }
+  if (site.protocol !== "https:" || isLoopbackHost(site.hostname)) {
+    throw new SeedSiteUrlError(
+      `[seed] NEXT_PUBLIC_SITE_URL (${site.origin}) is not a public https:// origin, but the database (${dbHost}) is remote. ${fix}`
+    )
+  }
+}
+
 function assertUnique(keys: readonly string[], label: string): void {
   const seen = new Set<string>()
   for (const key of keys) {
