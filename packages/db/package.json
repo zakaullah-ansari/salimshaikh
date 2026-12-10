@@ -1,0 +1,40 @@
+{
+  "name": "@workspace/db",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./index.ts",
+    "./client": "./src/client.ts",
+    "./prisma": "./src/generated/prisma/client.ts",
+    "./seed-plan": "./src/seed-plan.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/run-prisma.mjs generate",
+    "migrate:dev": "node scripts/run-prisma.mjs migrate dev",
+    "migrate:deploy": "node scripts/run-prisma.mjs migrate deploy",
+    "migrate:status": "node scripts/run-prisma.mjs migrate status",
+    "seed": "tsx prisma/seed.ts",
+    "lint": "eslint",
+    "format": "prettier --write \"**/*.{ts,tsx,prisma}\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "6.19.3",
+    "@prisma/client": "6.19.3",
+    "@workspace/schemas": "workspace:*",
+    "argon2": "^0.45.2",
+    "pg": "^8.20.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/pg": "^8.20.0",
+    "@workspace/eslint-config": "workspace:*",
+    "@workspace/typescript-config": "workspace:*",
+    "eslint": "^10",
+    "globals": "^17.14.0",
+    "prisma": "6.19.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  }
+}
