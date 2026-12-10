@@ -1,0 +1,15 @@
+# Normalize line endings to LF everywhere (matches .prettierrc "endOfLine": "lf").
+# Without this, Windows checkouts with core.autocrlf=true get CRLF and Prettier fails.
+* text=auto eol=lf
+
+# Binary assets: never touch.
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
